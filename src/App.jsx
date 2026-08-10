@@ -24,6 +24,8 @@ const App = () => {
     return () => clearInterval(timer);
   }, []);
 
+  const lenisRef = React.useRef(null);
+
   useEffect(() => {
     const lenis = new Lenis({
       duration: 1.8,
@@ -31,12 +33,7 @@ const App = () => {
       direction: 'vertical',
       smooth: true
     });
-
-    if (showSplash) {
-      lenis.stop();
-    } else {
-      lenis.start();
-    }
+    lenisRef.current = lenis;
 
     function raf(time) {
       lenis.raf(time);
@@ -45,6 +42,18 @@ const App = () => {
     requestAnimationFrame(raf);
 
     return () => lenis.destroy();
+  }, []);
+
+  useEffect(() => {
+    if (showSplash) {
+      lenisRef.current?.stop();
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+    } else {
+      lenisRef.current?.start();
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+    }
   }, [showSplash]);
   
   const fadeUp = {
