@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Lenis from '@studio-freight/lenis';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import CustomCursor from './components/CustomCursor';
 import ProjectItem from './components/ProjectItem';
 import ProjectModal from './components/ProjectModal';
