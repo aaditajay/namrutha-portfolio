@@ -12,6 +12,7 @@ const App = () => {
   const [showSplash, setShowSplash] = useState(true);
   const [selectedProject, setSelectedProject] = useState(null);
   const [currentTime, setCurrentTime] = useState('');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const updateTime = () => {
@@ -74,14 +75,47 @@ const App = () => {
       {/* Landing Nav */}
       <nav className="landing-nav">
         <img src="/Images/nlogo.png" alt="Logo" className="nav-brand-logo" />
+        
+        <button 
+          className="mobile-menu-btn interactive" 
+          onClick={() => setIsMobileMenuOpen(true)}
+          data-cursor-text="MENU"
+        >
+          ☰
+        </button>
+
         <div className="nav-links">
           <a href="#hero">Home</a>
           <a href="#about">About</a>
           <a href="#work">Works</a>
           <a href="#contact">Contact</a>
         </div>
-        <a href="https://drive.google.com/file/d/1ci3hFd0ctlU21gvIZJyaOynOsgLgdbjk/view?usp=sharing" target="_blank" rel="noreferrer" className="nav-resume">Resume &rarr;</a>
+        <a href="https://drive.google.com/file/d/1ci3hFd0ctlU21gvIZJyaOynOsgLgdbjk/view?usp=sharing" target="_blank" rel="noreferrer" className="nav-resume interactive">Resume &rarr;</a>
       </nav>
+
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div 
+            className="mobile-nav-overlay"
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -50 }}
+          >
+            <button 
+              className="project-modal-close interactive" 
+              onClick={() => setIsMobileMenuOpen(false)}
+              style={{ top: '2rem', right: '2rem' }}
+            >
+              &times;
+            </button>
+            <a href="#hero" onClick={() => setIsMobileMenuOpen(false)}>Home</a>
+            <a href="#about" onClick={() => setIsMobileMenuOpen(false)}>About</a>
+            <a href="#work" onClick={() => setIsMobileMenuOpen(false)}>Works</a>
+            <a href="#contact" onClick={() => setIsMobileMenuOpen(false)}>Contact</a>
+            <a href="https://drive.google.com/file/d/1ci3hFd0ctlU21gvIZJyaOynOsgLgdbjk/view?usp=sharing" target="_blank" rel="noreferrer" onClick={() => setIsMobileMenuOpen(false)}>Resume</a>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <main>
         {/* HERO SECTION */}

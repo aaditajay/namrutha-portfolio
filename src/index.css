@@ -686,32 +686,127 @@ img {
   border-radius: 50%;
 }
 
+/* Mobile Menu Button */
+.mobile-menu-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 2rem;
+  cursor: pointer;
+  z-index: 2000;
+}
+
+/* Mobile Nav Overlay */
+.mobile-nav-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(10px);
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3rem;
+}
+
+.mobile-nav-overlay a {
+  font-family: var(--font-heading);
+  font-size: 3rem;
+  text-decoration: none;
+  color: #fff;
+  text-transform: uppercase;
+}
+
 /* Responsive */
 @media (max-width: 900px) {
+  .mobile-menu-btn {
+    display: block;
+  }
+
+  .nav-links {
+    display: none;
+  }
+  
+  .nav-resume {
+    display: none; /* Can move to mobile menu */
+  }
+
+  .landing-nav {
+    padding: 1rem 5vw;
+  }
+
   .about-layout {
     grid-template-columns: 1fr;
+    gap: 3rem;
   }
   
   .about-image-col {
-    align-items: flex-start;
+    align-items: center;
   }
   
   .about-caption {
-    text-align: left;
+    text-align: center;
+    max-width: 100%;
   }
 
   .hero-overlay-text {
     flex-direction: column;
     align-items: flex-start;
-    gap: 1rem;
+    gap: 0;
+    line-height: 0.9;
+  }
+
+  .hero-overlay-text .hero-name-left,
+  .hero-overlay-text .hero-name-right {
+    font-size: clamp(4rem, 20vw, 12rem);
   }
   
   .hero-metadata-side {
     margin-right: 0;
     text-align: left;
   }
-  
-  .nav-links {
-    display: none;
+
+  /* Projects Masonry reset to 1 column */
+  .project-gallery {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .project-item:nth-child(2n),
+  .project-item:nth-child(3n) {
+    margin-top: 0; /* Reset staggered layout */
+  }
+
+  /* Project Modal */
+  .project-modal-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .project-modal-body {
+    padding: 1.5rem;
+  }
+
+  .project-modal-title {
+    font-size: 1.8rem;
+  }
+
+  .project-modal-image {
+    height: 250px;
+  }
+
+  /* Contact */
+  .contact-top-row {
+    flex-direction: column;
+    gap: 3rem;
+  }
+
+  .contact-quote {
+    max-width: 100%;
   }
 }
