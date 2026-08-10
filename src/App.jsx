@@ -29,10 +29,7 @@ const App = () => {
       duration: 1.8,
       easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
       direction: 'vertical',
-      smooth: true,
-      smoothTouch: false,
-      touchMultiplier: 2,
-      wheelMultiplier: 1
+      smooth: true
     });
 
     if (showSplash) {
