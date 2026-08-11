@@ -5,7 +5,7 @@ import CustomCursor from './components/CustomCursor';
 import ProjectItem from './components/ProjectItem';
 import ProjectModal from './components/ProjectModal';
 import SplashScreen from './components/SplashScreen';
-import { projects } from './data';
+import { projects, experiences } from './data';
 import './index.css';
 
 const App = () => {
@@ -243,6 +243,47 @@ const App = () => {
                 project={project}
                 onClick={setSelectedProject}
               />
+            ))}
+          </div>
+        </section>
+
+        {/* EXPERIENCE SECTION */}
+        <section id="experience" className="section experience-section">
+          <div className="container works-header">
+            <motion.h2 
+              className="works-title"
+              initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+            >
+              Experience
+            </motion.h2>
+          </div>
+          <div className="container experience-list">
+            {experiences.map((exp, index) => (
+              <motion.div 
+                key={index} 
+                className="experience-card"
+                initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-50px" }} variants={fadeUp}
+              >
+                <div className="experience-company-col">
+                  <img src={exp.logo} alt={exp.company} className="experience-logo" loading="lazy" />
+                </div>
+                <div className="experience-roles-col">
+                  {exp.roles.map((role, rIndex) => (
+                    <div key={rIndex} className="experience-role-item">
+                      <div className="experience-role-header">
+                        <h3 className="experience-role-title">{role.title}</h3>
+                        <span className="experience-role-date">{role.date}</span>
+                      </div>
+                      <p className="experience-desc">{role.description}</p>
+                      <div className="experience-tags">
+                        {role.tags.map((tag, tIndex) => (
+                          <span key={tIndex}>{tag}</span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
             ))}
           </div>
         </section>

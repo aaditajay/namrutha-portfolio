@@ -491,6 +491,101 @@ img {
   font-weight: 700;
 }
 
+/* Experience Section */
+.experience-section {
+  padding: 5vh 0;
+  background-color: var(--about-bg);
+}
+
+.experience-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4rem;
+  margin-top: 3rem;
+}
+
+.experience-card {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  gap: 3rem;
+  align-items: flex-start;
+  padding-bottom: 3rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.experience-card:last-child {
+  border-bottom: none;
+}
+
+.experience-company-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.experience-logo {
+  max-width: 150px;
+  max-height: 80px;
+  object-fit: contain;
+  filter: brightness(0) invert(1); /* make logos white if needed, or leave as is if they look good on brown */
+}
+
+.experience-roles-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+}
+
+.experience-role-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.experience-role-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.experience-role-title {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  color: var(--text-primary);
+  text-transform: uppercase;
+}
+
+.experience-role-date {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-green);
+}
+
+.experience-desc {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+
+.experience-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.experience-tags span {
+  font-size: 0.8rem;
+  padding: 0.3rem 0.8rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  font-weight: 700;
+  color: #fff;
+}
+
 /* Contact Section Redesign */
 .contact-section {
   background-color: var(--about-bg);
@@ -784,6 +879,16 @@ img {
   .project-item:nth-child(2n),
   .project-item:nth-child(3n) {
     margin-top: 0; /* Reset staggered layout */
+  }
+
+  /* Experience layout collapse */
+  .experience-card {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  
+  .experience-logo {
+    max-width: 120px;
   }
 
   /* Project Modal */

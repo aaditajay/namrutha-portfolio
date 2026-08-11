@@ -136,3 +136,36 @@ export const skills = {
   'CLOUD & DEVOPS': ['AWS', 'Vercel', 'Railway', 'GitHub Actions', 'Jenkins', 'Docker', 'CI/CD'],
   'DATA & MONITORING': ['Pandas', 'NumPy', 'Power BI', 'CloudWatch', 'Prometheus', 'Grafana']
 };
+
+export const experiences = [
+  {
+    company: 'Assistrend AI',
+    logo: '/Images/assistrend.png',
+    roles: [
+      {
+        title: 'Human Resources Intern',
+        date: 'Jul 2026 – Present',
+        description: 'Working at the intersection of people, processes, and a growing startup environment — supporting HR operations, coordinating with people, and getting a closer look at how teams and organizations work.',
+        tags: ['People', 'Operations', 'Coordination']
+      }
+    ]
+  },
+  {
+    company: 'µLearn SBC',
+    logo: '/Images/musbc.png',
+    roles: [
+      {
+        title: 'Marketing Lead',
+        date: 'Jan 2025 – Mar 2026',
+        description: 'Led marketing and communication initiatives, worked on event promotions, created content, and helped shape how µLearn SBC connected with its community.',
+        tags: ['Marketing', 'Content', 'Community', 'Events']
+      },
+      {
+        title: 'Program Coordinator',
+        date: 'Dec 2023 – Dec 2024',
+        description: 'Started by helping coordinate programs and community activities, working with teams, planning initiatives, and learning how to turn a good idea into something that actually happens.',
+        tags: ['Program Management', 'Community Building', 'Team Coordination']
+      }
+    ]
+  }
+];
