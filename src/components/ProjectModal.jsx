@@ -3,7 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const toExternalUrl = (url) => (url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`);
 
-const ProjectModal = ({ project, onClose }) => {
+const ProjectModal = ({ project, onClose, labels = {} }) => {
+  const {
+    liveDemoLabel = 'Live Demo ↗',
+    githubLabel = 'GitHub ↗',
+    keyFeaturesLabel = 'Key Features',
+    technologiesLabel = 'Technologies'
+  } = labels;
   const scrollRef = useRef(null);
 
   useEffect(() => {
@@ -104,7 +110,7 @@ const ProjectModal = ({ project, onClose }) => {
                           className="modal-link-primary interactive"
                           data-cursor-text="VISIT"
                         >
-                          Live Demo ↗
+                          {liveDemoLabel}
                         </a>
                       )}
                       {project.github && (
@@ -115,7 +121,7 @@ const ProjectModal = ({ project, onClose }) => {
                           className="modal-link-secondary interactive"
                           data-cursor-text="CODE"
                         >
-                          GitHub ↗
+                          {githubLabel}
                         </a>
                       )}
                     </div>
@@ -125,19 +131,19 @@ const ProjectModal = ({ project, onClose }) => {
                 <p className="project-modal-desc">{project.description}</p>
 
                 <div className="project-modal-grid">
-                  {project.features && (
+                  {project.features && project.features.length > 0 && (
                     <div>
-                      <h3 className="modal-section-title">Key Features</h3>
+                      <h3 className="modal-section-title">{keyFeaturesLabel}</h3>
                       <ul className="project-modal-features">
-                        {project.features.map((f) => (
-                          <li key={f}>{f}</li>
+                        {project.features.map((f, i) => (
+                          <li key={`${f}-${i}`}>{f}</li>
                         ))}
                       </ul>
                     </div>
                   )}
 
                   <div>
-                    <h3 className="modal-section-title">Technologies</h3>
+                    <h3 className="modal-section-title">{technologiesLabel}</h3>
                     <p className="project-modal-tech">{project.technologies}</p>
                   </div>
                 </div>

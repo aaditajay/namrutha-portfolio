@@ -1,5 +1,4 @@
 import React from 'react';
-import Reveal from './Reveal';
 
 const preloaded = new Set();
 
@@ -18,7 +17,7 @@ const ProjectItem = React.memo(({ project, onClick }) => {
   const handlePrefetch = () => preloadModalImage(project.imageBase);
 
   return (
-    <Reveal
+    <div
       className="project-item interactive"
       onClick={() => onClick(project)}
       onPointerEnter={handlePrefetch}
@@ -46,6 +45,7 @@ const ProjectItem = React.memo(({ project, onClick }) => {
               height="360"
               loading="lazy"
               decoding="async"
+              draggable="false"
             />
           </picture>
         </div>
@@ -59,7 +59,7 @@ const ProjectItem = React.memo(({ project, onClick }) => {
           </div>
         </div>
       </div>
-    </Reveal>
+    </div>
   );
 });
 

@@ -1,17 +1,66 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from '@studio-freight/lenis';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import CustomCursor from './components/CustomCursor';
-import ProjectItem from './components/ProjectItem';
+import WorksCarousel from './components/WorksCarousel';
 import ProjectModal from './components/ProjectModal';
 import SplashScreen from './components/SplashScreen';
 import Reveal from './components/Reveal';
 import LiveClock from './components/LiveClock';
-import { projects, experiences } from './data';
+import { loadContent, saveContent, resetContent } from './contentStore';
+import {
+  BarChart3,
+  BookOpen,
+  Code2,
+  FileText,
+  FlaskConical,
+  GitBranch,
+  Layers,
+  MessageSquare,
+  Palette,
+  PenTool,
+  Send,
+  Video
+} from 'lucide-react';
 import './index.css';
 
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+
+const toolIcons = {
+  Notion: FileText,
+  Figma: PenTool,
+  Canva: Palette,
+  Slack: MessageSquare,
+  'Google Workspace': Layers,
+  GitHub: GitBranch,
+  'VS Code': Code2,
+  'Google Colab': FlaskConical,
+  Discord: MessageSquare,
+  Zoom: Video,
+  Postman: Send,
+  Jupyter: BookOpen,
+  default: BarChart3
+};
+
+const isAdminRoute = () => {
+  if (typeof window === 'undefined') return false;
+  return window.location.hash === '#admin' || window.location.pathname === '/admin';
+};
+
+const MultilineText = ({ text }) => {
+  const lines = String(text ?? '').split('\n');
+  return lines.map((line, idx) => (
+    <Fragment key={idx}>
+      {line}
+      {idx < lines.length - 1 && <br />}
+    </Fragment>
+  ));
+};
+
 const App = () => {
-  const [showSplash, setShowSplash] = useState(true);
+  const [adminMode, setAdminMode] = useState(isAdminRoute);
+  const [content, setContent] = useState(loadContent);
+  const [showSplash, setShowSplash] = useState(() => !isAdminRoute());
   const [selectedProject, setSelectedProject] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -19,9 +68,47 @@ const App = () => {
   const handleSelectProject = useCallback((project) => setSelectedProject(project), []);
   const handleCloseModal = useCallback(() => setSelectedProject(null), []);
 
+  const handleSaveContent = useCallback((nextContent) => {
+    setContent(nextContent);
+    saveContent(nextContent);
+  }, []);
+
+  const handleResetContent = useCallback(() => {
+    const fresh = resetContent();
+    setContent(fresh);
+    return fresh;
+  }, []);
+
+  const handleExitAdmin = useCallback(() => {
+    if (window.location.pathname === '/admin') {
+      window.history.pushState({}, '', '/');
+    } else if (window.location.hash === '#admin') {
+      window.history.pushState({}, '', window.location.pathname + window.location.search);
+    }
+    setAdminMode(false);
+    setShowSplash(false);
+  }, []);
+
+  useEffect(() => {
+    const syncRoute = () => setAdminMode(isAdminRoute());
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (content?.meta?.pageTitle) {
+      document.title = content.meta.pageTitle;
+    }
+  }, [content?.meta?.pageTitle]);
+
   const lenisRef = useRef(null);
 
   useEffect(() => {
+    if (adminMode) return undefined;
     const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (isCoarsePointer || prefersReducedMotion) {
@@ -48,9 +135,9 @@ const App = () => {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [adminMode]);
 
-  const isScrollLocked = showSplash || Boolean(selectedProject) || isMobileMenuOpen;
+  const isScrollLocked = !adminMode && (showSplash || Boolean(selectedProject) || isMobileMenuOpen);
 
   useEffect(() => {
     if (isScrollLocked) {
@@ -68,6 +155,31 @@ const App = () => {
       document.documentElement.style.overflow = '';
     };
   }, [isScrollLocked]);
+
+  if (adminMode) {
+    return (
+      <Suspense fallback={<div style={{ minHeight: '100vh', background: '#171311' }} />}>
+        <AdminDashboard
+          content={content}
+          onSave={handleSaveContent}
+          onReset={handleResetContent}
+          onExit={handleExitAdmin}
+        />
+      </Suspense>
+    );
+  }
+
+  const {
+    settings,
+    nav,
+    hero,
+    about,
+    rolesSection,
+    worksSection,
+    experienceSection,
+    toolsSection,
+    contact
+  } = content;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -97,18 +209,19 @@ const App = () => {
           </button>
 
           <div className="nav-links">
-            <a href="#hero">Home</a>
-            <a href="#about">About</a>
-            <a href="#work">Works</a>
-            <a href="#contact">Contact</a>
+            <a href="#hero">{nav.home}</a>
+            <a href="#about">{nav.about}</a>
+            <a href="#work">{nav.works}</a>
+            {settings.showTools && <a href="#tools">{nav.tools}</a>}
+            <a href="#contact">{nav.contact}</a>
           </div>
           <a
-            href="https://drive.google.com/file/d/1ci3hFd0ctlU21gvIZJyaOynOsgLgdbjk/view?usp=sharing"
+            href={nav.resumeUrl}
             target="_blank"
             rel="noreferrer"
             className="nav-resume interactive"
           >
-            Resume &rarr;
+            {nav.resumeLabel}
           </a>
         </nav>
 
@@ -131,17 +244,20 @@ const App = () => {
               >
                 &times;
               </button>
-              <a href="#hero" onClick={() => setIsMobileMenuOpen(false)}>Home</a>
-              <a href="#about" onClick={() => setIsMobileMenuOpen(false)}>About</a>
-              <a href="#work" onClick={() => setIsMobileMenuOpen(false)}>Works</a>
-              <a href="#contact" onClick={() => setIsMobileMenuOpen(false)}>Contact</a>
+              <a href="#hero" onClick={() => setIsMobileMenuOpen(false)}>{nav.home}</a>
+              <a href="#about" onClick={() => setIsMobileMenuOpen(false)}>{nav.about}</a>
+              <a href="#work" onClick={() => setIsMobileMenuOpen(false)}>{nav.works}</a>
+              {settings.showTools && (
+                <a href="#tools" onClick={() => setIsMobileMenuOpen(false)}>{nav.tools}</a>
+              )}
+              <a href="#contact" onClick={() => setIsMobileMenuOpen(false)}>{nav.contact}</a>
               <a
-                href="https://drive.google.com/file/d/1ci3hFd0ctlU21gvIZJyaOynOsgLgdbjk/view?usp=sharing"
+                href={nav.resumeUrl}
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                Resume
+                {nav.resumeMenuLabel}
               </a>
             </motion.div>
           )}
@@ -152,7 +268,7 @@ const App = () => {
           <section
             id="hero"
             className="hero-section interactive"
-            data-cursor-text="Ai/MI Engineer | Data Analyst | Creative Brainer"
+            data-cursor-text={hero.cursorText}
           >
             <picture>
               <source
@@ -177,8 +293,8 @@ const App = () => {
               />
             </picture>
             <div className="hero-overlay-text">
-              <div className="hero-name-left hero-enter">Namrutha</div>
-              <div className="hero-name-right hero-enter">Bhasi</div>
+              <div className="hero-name-left hero-enter">{hero.firstName}</div>
+              <div className="hero-name-right hero-enter">{hero.lastName}</div>
             </div>
           </section>
 
@@ -198,16 +314,10 @@ const App = () => {
               {/* ROW 1 */}
               <div className="about-layout">
                 <div className="about-content">
-                  <Reveal as="h2" className="section-title">About</Reveal>
-                  <Reveal as="p" delay={60}>
-                    I've always been curious about how things work.
-                  </Reveal>
-                  <Reveal as="p" delay={120}>
-                    Not just how they're built, but why they matter and what they could become.
-                  </Reveal>
-                  <Reveal as="p" className="green-text" delay={180}>
-                    That curiosity found its way into technology.
-                  </Reveal>
+                  <Reveal as="h2" className="section-title">{about.title}</Reveal>
+                  <Reveal as="p" delay={60}>{about.row1Paragraph1}</Reveal>
+                  <Reveal as="p" delay={120}>{about.row1Paragraph2}</Reveal>
+                  <Reveal as="p" className="green-text" delay={180}>{about.row1Highlight}</Reveal>
                 </div>
 
                 <Reveal className="about-image-col">
@@ -224,7 +334,7 @@ const App = () => {
                     />
                     <img
                       src="/Images/red1.webp"
-                      alt="Namrutha"
+                      alt={hero.firstName}
                       width="800"
                       height="1000"
                       style={{ marginBottom: '1rem' }}
@@ -233,9 +343,7 @@ const App = () => {
                     />
                   </picture>
                   <div className="about-caption">
-                    Somewhere Between AI, Data,<br />
-                    And Curiosity, I Build Things<br />
-                    That Matter.
+                    <MultilineText text={about.row1Caption} />
                   </div>
                 </Reveal>
               </div>
@@ -265,54 +373,69 @@ const App = () => {
                     />
                   </picture>
                   <div className="about-caption">
-                    I turn questions into ideas,<br />
-                    ideas into systems, and<br />
-                    systems into something real.
+                    <MultilineText text={about.row2Caption} />
                   </div>
                 </Reveal>
 
                 <div className="about-content">
-                  <Reveal as="p" delay={60}>
-                    Building with AI, data, and code, exploring ideas, breaking things, fixing them, and learning along the way.
-                  </Reveal>
-                  <Reveal as="p" delay={120}>
-                    But it's never just about technology.
-                  </Reveal>
-                  <Reveal as="p" className="green-text" delay={180}>
-                    It's about people, ideas, and turning a blank page into something useful.
-                  </Reveal>
-                  <Reveal as="p" delay={220}>
-                    Always curious. Always building.
-                  </Reveal>
+                  <Reveal as="p" delay={60}>{about.row2Paragraph1}</Reveal>
+                  <Reveal as="p" delay={120}>{about.row2Paragraph2}</Reveal>
+                  <Reveal as="p" className="green-text" delay={180}>{about.row2Highlight}</Reveal>
+                  <Reveal as="p" delay={220}>{about.row2Paragraph3}</Reveal>
                 </div>
               </div>
             </div>
           </section>
 
+          {/* ROLES / WHO I AM SECTION (Toggleable via CMS) */}
+          {settings.showWhatIDo && (
+            <section id="roles" className="section roles-section">
+              <div className="container">
+                <div className="roles-header">
+                  <Reveal as="h2" className="works-title">{rolesSection.title}</Reveal>
+                  <Reveal as="p" className="roles-intro" delay={60}>{rolesSection.intro}</Reveal>
+                </div>
+
+                <div className="roles-grid">
+                  {rolesSection.items.map((role, idx) => (
+                    <Reveal key={`${role.id}-${idx}`} className="role-card" delay={idx * 60}>
+                      <div className="role-card-top">
+                        <span className="role-number">{role.id}</span>
+                        {rolesSection.placeholderBadge && (
+                          <span className="role-placeholder-note">{rolesSection.placeholderBadge}</span>
+                        )}
+                      </div>
+                      <h3 className="role-title">{role.title}</h3>
+                      <p className="role-desc">{role.description}</p>
+                      <div className="role-highlights">
+                        {role.highlights.map((item, hIdx) => (
+                          <span key={`${item}-${hIdx}`}>{item}</span>
+                        ))}
+                      </div>
+                    </Reveal>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* PROJECTS SECTION */}
           <section id="work" className="section projects-section">
-            <div className="container works-header">
-              <Reveal as="h2" className="works-title">Works</Reveal>
-            </div>
-            <div className="project-gallery container">
-              {projects.map((project) => (
-                <ProjectItem
-                  key={project.id}
-                  project={project}
-                  onClick={handleSelectProject}
-                />
-              ))}
-            </div>
+            <WorksCarousel
+              title={worksSection.title}
+              projects={worksSection.items}
+              onSelectProject={handleSelectProject}
+            />
           </section>
 
           {/* EXPERIENCE SECTION */}
           <section id="experience" className="section experience-section">
             <div className="container works-header">
-              <Reveal as="h2" className="works-title">Experience</Reveal>
+              <Reveal as="h2" className="works-title">{experienceSection.title}</Reveal>
             </div>
             <div className="container experience-list">
-              {experiences.map((exp) => (
-                <Reveal key={exp.company} className="experience-card">
+              {experienceSection.items.map((exp, eIdx) => (
+                <Reveal key={`${exp.company}-${eIdx}`} className="experience-card">
                   <div className="experience-company-col">
                     <img
                       src={exp.logo}
@@ -323,16 +446,16 @@ const App = () => {
                     />
                   </div>
                   <div className="experience-roles-col">
-                    {exp.roles.map((role) => (
-                      <div key={role.title} className="experience-role-item">
+                    {exp.roles.map((role, rIdx) => (
+                      <div key={`${role.title}-${rIdx}`} className="experience-role-item">
                         <div className="experience-role-header">
                           <h3 className="experience-role-title">{role.title}</h3>
                           <span className="experience-role-date">{role.date}</span>
                         </div>
                         <p className="experience-desc">{role.description}</p>
                         <div className="experience-tags">
-                          {role.tags.map((tag) => (
-                            <span key={tag}>{tag}</span>
+                          {role.tags.map((tag, tIdx) => (
+                            <span key={`${tag}-${tIdx}`}>{tag}</span>
                           ))}
                         </div>
                       </div>
@@ -343,39 +466,67 @@ const App = () => {
             </div>
           </section>
 
+          {/* TOOLS SECTION (Toggleable via CMS) */}
+          {settings.showTools && (
+            <section id="tools" className="section tools-section">
+              <div className="container">
+                <div className="tools-header">
+                  <Reveal as="h2" className="works-title">{toolsSection.title}</Reveal>
+                  <Reveal as="p" className="tools-intro" delay={60}>{toolsSection.intro}</Reveal>
+                </div>
+
+                <div className="tools-tile-grid">
+                  {toolsSection.items.map((tool, idx) => {
+                    const Icon = toolIcons[tool.name] || toolIcons.default;
+                    return (
+                      <Reveal key={`${tool.name}-${idx}`} className="tool-tile" delay={(idx % 4) * 45}>
+                        <div className="tool-tile-icon-wrap" aria-hidden="true">
+                          <Icon size={20} strokeWidth={1.8} />
+                        </div>
+                        <div className="tool-tile-text">
+                          <span className="tool-tile-name">{tool.name}</span>
+                          <span className="tool-tile-category">{tool.category}</span>
+                        </div>
+                      </Reveal>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* CONTACT SECTION */}
           <section id="contact" className="section contact-section">
             <div className="contact-top-row">
               <div className="contact-col">
-                <a href="https://www.linkedin.com/in/namruthabhasi/" target="_blank" rel="noreferrer" className="interactive">Linkedin</a>
-                <a href="https://github.com/namruthabhasi" target="_blank" rel="noreferrer" className="interactive">GitHub</a>
-                <a href="#" className="interactive">Instagram</a>
+                <a href={contact.linkedinUrl} target="_blank" rel="noreferrer" className="interactive">{contact.linkedinLabel}</a>
+                <a href={contact.githubUrl} target="_blank" rel="noreferrer" className="interactive">{contact.githubLabel}</a>
+                <a href={contact.instagramUrl} className="interactive">{contact.instagramLabel}</a>
               </div>
 
               <div className="contact-col">
-                <span className="label">Email</span>
-                <a href="mailto:namruthabhasi03@gmail.com" className="interactive">namruthabhasi03@gmail.com</a>
+                <span className="label">{contact.emailLabel}</span>
+                <a href={`mailto:${contact.email}`} className="interactive">{contact.email}</a>
               </div>
 
               <div className="contact-col">
                 <LiveClock />
-                <span className="label">Currently available*</span>
+                <span className="label">{contact.availabilityText}</span>
               </div>
 
               <div className="contact-col">
-                <span className="label">Namrutha Bhasi</span>
-                <span className="label">©2026</span>
+                <span className="label">{contact.name}</span>
+                <span className="label">{contact.copyright}</span>
               </div>
 
               <div className="contact-col contact-quote">
-                Curious by Nature.<br />
-                Guided by Data.
+                <MultilineText text={contact.quote} />
               </div>
             </div>
 
             <div className="contact-bottom-row">
               <div className="reach-me-out-text">
-                <span>REACH ME</span>
+                <span>{contact.reachLeft}</span>
                 <div className="out-wrapper">
                   <div className="o-mask interactive" data-cursor-text="CONTACT">
                     <picture>
@@ -383,7 +534,7 @@ const App = () => {
                       <source srcSet="/Images/contact1.webp" type="image/webp" />
                       <img
                         src="/Images/contact1.webp"
-                        alt="Namrutha"
+                        alt={hero.firstName}
                         width="320"
                         height="320"
                         loading="lazy"
@@ -391,7 +542,7 @@ const App = () => {
                       />
                     </picture>
                   </div>
-                  <span>UT</span>
+                  <span>{contact.reachRight}</span>
                 </div>
               </div>
             </div>
@@ -401,6 +552,12 @@ const App = () => {
         <ProjectModal
           project={selectedProject}
           onClose={handleCloseModal}
+          labels={{
+            liveDemoLabel: worksSection.liveDemoLabel,
+            githubLabel: worksSection.githubLabel,
+            keyFeaturesLabel: worksSection.keyFeaturesLabel,
+            technologiesLabel: worksSection.technologiesLabel
+          }}
         />
       </div>
     </MotionConfig>

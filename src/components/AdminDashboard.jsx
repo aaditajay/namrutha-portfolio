@@ -1,0 +1,661 @@
+import { useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  Download,
+  Eye,
+  EyeOff,
+  Lock,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  Upload
+} from 'lucide-react';
+import './AdminDashboard.css';
+
+const ADMIN_CODE = 'K@lyani03';
+const SESSION_KEY = 'nams_cms_unlocked_v1';
+
+const TABS = [
+  { id: 'general', label: 'General & Hero' },
+  { id: 'about', label: 'About' },
+  { id: 'roles', label: 'What I Do' },
+  { id: 'works', label: 'Works' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'tools', label: 'Tools' },
+  { id: 'contact', label: 'Contact' }
+];
+
+const splitLines = (str) =>
+  str
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const splitComma = (str) =>
+  str
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const Field = ({ label, value, onChange, multiline = false, rows = 3, hint }) => (
+  <label className="cms-field">
+    <span className="cms-label">{label}</span>
+    {multiline ? (
+      <textarea
+        className="cms-input cms-textarea"
+        rows={rows}
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    ) : (
+      <input
+        type="text"
+        className="cms-input"
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    )}
+    {hint && <span className="cms-hint">{hint}</span>}
+  </label>
+);
+
+const ToggleSwitch = ({ label, description, checked, onChange }) => (
+  <div className="cms-toggle-row">
+    <div>
+      <div className="cms-toggle-label">{label}</div>
+      {description && <div className="cms-toggle-desc">{description}</div>}
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className={`cms-switch ${checked ? 'is-on' : ''}`}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="cms-switch-thumb" />
+      <span className="cms-switch-text">{checked ? 'ON' : 'OFF'}</span>
+    </button>
+  </div>
+);
+
+const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
+  const [unlocked, setUnlocked] = useState(
+    () => typeof window !== 'undefined' && window.sessionStorage.getItem(SESSION_KEY) === '1'
+  );
+  const [codeInput, setCodeInput] = useState('');
+  const [showCode, setShowCode] = useState(false);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState('general');
+  const [draft, setDraft] = useState(() => structuredClone(content));
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const importRef = useRef(null);
+
+  const flashSaved = () => {
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2000);
+  };
+
+  const handleUnlock = (e) => {
+    e.preventDefault();
+    if (codeInput === ADMIN_CODE) {
+      window.sessionStorage.setItem(SESSION_KEY, '1');
+      setDraft(structuredClone(content));
+      setUnlocked(true);
+      setError('');
+      setCodeInput('');
+    } else {
+      setError('Incorrect access code. Please try again.');
+    }
+  };
+
+  const handleLock = () => {
+    window.sessionStorage.removeItem(SESSION_KEY);
+    setUnlocked(false);
+    setCodeInput('');
+  };
+
+  const updateDraft = (updater) => {
+    setDraft((prev) => {
+      const next = structuredClone(prev);
+      updater(next);
+      return next;
+    });
+    setIsDirty(true);
+  };
+
+  const handleToggleSetting = (key, value) => {
+    const next = structuredClone(draft);
+    next.settings[key] = value;
+    setDraft(next);
+    onSave(next);
+    setIsDirty(false);
+    flashSaved();
+  };
+
+  const handleSave = () => {
+    onSave(draft);
+    setIsDirty(false);
+    flashSaved();
+  };
+
+  const handleReset = () => {
+    if (!window.confirm('Reset all portfolio text and toggles back to defaults?')) return;
+    const fresh = onReset();
+    setDraft(structuredClone(fresh));
+    setIsDirty(false);
+    flashSaved();
+  };
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'portfolio-content.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+        setDraft(parsed);
+        onSave(parsed);
+        setIsDirty(false);
+        flashSaved();
+      } catch {
+        window.alert('Could not import file. Please select a valid portfolio-content.json file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  if (!unlocked) {
+    return (
+      <div className="cms-gate-screen">
+        <div className="cms-gate-card">
+          <div className="cms-gate-icon">
+            <Lock size={22} />
+          </div>
+          <h1 className="cms-gate-title">Portfolio Admin</h1>
+          <p className="cms-gate-subtitle">Enter your access code to manage portfolio content.</p>
+
+          <form onSubmit={handleUnlock} className="cms-gate-form">
+            <div className="cms-password-wrap">
+              <input
+                type={showCode ? 'text' : 'password'}
+                className="cms-input"
+                placeholder="Access code"
+                value={codeInput}
+                onChange={(e) => {
+                  setCodeInput(e.target.value);
+                  if (error) setError('');
+                }}
+                autoFocus
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                className="cms-eye-btn"
+                onClick={() => setShowCode((s) => !s)}
+                aria-label={showCode ? 'Hide code' : 'Show code'}
+              >
+                {showCode ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            {error && <p className="cms-error">{error}</p>}
+            <button type="submit" className="cms-btn cms-btn-primary cms-btn-full">
+              Unlock Dashboard
+            </button>
+          </form>
+
+          <button type="button" className="cms-back-link" onClick={onExit}>
+            <ArrowLeft size={16} /> Back to Portfolio
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="cms-shell">
+      <header className="cms-topbar">
+        <div className="cms-topbar-left">
+          <button type="button" className="cms-btn cms-btn-ghost" onClick={onExit}>
+            <ArrowLeft size={16} /> View Site
+          </button>
+          <h1 className="cms-brand">Portfolio CMS</h1>
+          {isDirty && <span className="cms-dirty-badge">Unsaved changes</span>}
+          {savedNotice && (
+            <span className="cms-saved-badge">
+              <Check size={14} /> Saved
+            </span>
+          )}
+        </div>
+
+        <div className="cms-topbar-actions">
+          <button type="button" className="cms-btn cms-btn-primary" onClick={handleSave}>
+            <Save size={15} /> Save
+          </button>
+          <button type="button" className="cms-btn cms-btn-secondary" onClick={handleExport} title="Export JSON">
+            <Download size={15} /> Export
+          </button>
+          <button
+            type="button"
+            className="cms-btn cms-btn-secondary"
+            onClick={() => importRef.current?.click()}
+            title="Import JSON"
+          >
+            <Upload size={15} /> Import
+          </button>
+          <input ref={importRef} type="file" accept="application/json" hidden onChange={handleImport} />
+          <button type="button" className="cms-btn cms-btn-ghost" onClick={handleReset} title="Reset to default">
+            <RotateCcw size={15} />
+          </button>
+          <button type="button" className="cms-btn cms-btn-ghost" onClick={handleLock} title="Lock dashboard">
+            <Lock size={15} />
+          </button>
+        </div>
+      </header>
+
+      <div className="cms-quick-toggles">
+        <ToggleSwitch
+          label="What I Do section"
+          description="Show or hide the roles section on the live site."
+          checked={Boolean(draft.settings.showWhatIDo)}
+          onChange={(val) => handleToggleSetting('showWhatIDo', val)}
+        />
+        <ToggleSwitch
+          label="Tools section"
+          description="Show or hide the Tools section (and nav link) on the live site."
+          checked={Boolean(draft.settings.showTools)}
+          onChange={(val) => handleToggleSetting('showTools', val)}
+        />
+      </div>
+
+      <div className="cms-body">
+        <nav className="cms-sidebar" aria-label="CMS sections">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`cms-tab ${activeTab === tab.id ? 'is-active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        <main className="cms-editor">
+          {activeTab === 'general' && (
+            <div className="cms-panel">
+              <h2 className="cms-panel-title">General, Navigation &amp; Hero</h2>
+              <div className="cms-grid-2">
+                <Field
+                  label="Browser Tab Title"
+                  value={draft.meta.pageTitle}
+                  onChange={(v) => updateDraft((d) => { d.meta.pageTitle = v; })}
+                />
+                <Field
+                  label="Hero Cursor Hover Text"
+                  value={draft.hero.cursorText}
+                  onChange={(v) => updateDraft((d) => { d.hero.cursorText = v; })}
+                  hint="Separate lines with |"
+                />
+                <Field
+                  label="Hero First Name"
+                  value={draft.hero.firstName}
+                  onChange={(v) => updateDraft((d) => { d.hero.firstName = v; })}
+                />
+                <Field
+                  label="Hero Last Name"
+                  value={draft.hero.lastName}
+                  onChange={(v) => updateDraft((d) => { d.hero.lastName = v; })}
+                />
+              </div>
+
+              <h3 className="cms-subhead">Navigation Links</h3>
+              <div className="cms-grid-3">
+                <Field label="Home" value={draft.nav.home} onChange={(v) => updateDraft((d) => { d.nav.home = v; })} />
+                <Field label="About" value={draft.nav.about} onChange={(v) => updateDraft((d) => { d.nav.about = v; })} />
+                <Field label="Works" value={draft.nav.works} onChange={(v) => updateDraft((d) => { d.nav.works = v; })} />
+                <Field label="Tools" value={draft.nav.tools} onChange={(v) => updateDraft((d) => { d.nav.tools = v; })} />
+                <Field label="Contact" value={draft.nav.contact} onChange={(v) => updateDraft((d) => { d.nav.contact = v; })} />
+                <Field label="Resume Button (Desktop)" value={draft.nav.resumeLabel} onChange={(v) => updateDraft((d) => { d.nav.resumeLabel = v; })} />
+                <Field label="Resume Link (Mobile Menu)" value={draft.nav.resumeMenuLabel} onChange={(v) => updateDraft((d) => { d.nav.resumeMenuLabel = v; })} />
+              </div>
+              <Field
+                label="Resume URL"
+                value={draft.nav.resumeUrl}
+                onChange={(v) => updateDraft((d) => { d.nav.resumeUrl = v; })}
+              />
+            </div>
+          )}
+
+          {activeTab === 'about' && (
+            <div className="cms-panel">
+              <h2 className="cms-panel-title">About Section</h2>
+              <Field label="Section Title" value={draft.about.title} onChange={(v) => updateDraft((d) => { d.about.title = v; })} />
+
+              <h3 className="cms-subhead">Row 1</h3>
+              <Field label="Paragraph 1" value={draft.about.row1Paragraph1} multiline rows={2} onChange={(v) => updateDraft((d) => { d.about.row1Paragraph1 = v; })} />
+              <Field label="Paragraph 2" value={draft.about.row1Paragraph2} multiline rows={2} onChange={(v) => updateDraft((d) => { d.about.row1Paragraph2 = v; })} />
+              <Field label="Green Highlight Line" value={draft.about.row1Highlight} multiline rows={2} onChange={(v) => updateDraft((d) => { d.about.row1Highlight = v; })} />
+              <Field label="Photo Caption (multi-line)" value={draft.about.row1Caption} multiline rows={3} onChange={(v) => updateDraft((d) => { d.about.row1Caption = v; })} />
+
+              <h3 className="cms-subhead">Row 2</h3>
+              <Field label="Paragraph 1" value={draft.about.row2Paragraph1} multiline rows={2} onChange={(v) => updateDraft((d) => { d.about.row2Paragraph1 = v; })} />
+              <Field label="Paragraph 2" value={draft.about.row2Paragraph2} multiline rows={2} onChange={(v) => updateDraft((d) => { d.about.row2Paragraph2 = v; })} />
+              <Field label="Green Highlight Line" value={draft.about.row2Highlight} multiline rows={2} onChange={(v) => updateDraft((d) => { d.about.row2Highlight = v; })} />
+              <Field label="Closing Line" value={draft.about.row2Paragraph3} multiline rows={2} onChange={(v) => updateDraft((d) => { d.about.row2Paragraph3 = v; })} />
+              <Field label="Photo Caption (multi-line)" value={draft.about.row2Caption} multiline rows={3} onChange={(v) => updateDraft((d) => { d.about.row2Caption = v; })} />
+            </div>
+          )}
+
+          {activeTab === 'roles' && (
+            <div className="cms-panel">
+              <div className="cms-panel-header">
+                <h2 className="cms-panel-title">What I Do Section</h2>
+                <button
+                  type="button"
+                  className="cms-btn cms-btn-secondary"
+                  onClick={() =>
+                    updateDraft((d) => {
+                      const nextId = String(d.rolesSection.items.length + 1).padStart(2, '0');
+                      d.rolesSection.items.push({
+                        id: nextId,
+                        title: 'New Role',
+                        description: 'Describe what you handle in this role.',
+                        highlights: ['Skill 1', 'Skill 2']
+                      });
+                    })
+                  }
+                >
+                  <Plus size={15} /> Add Role
+                </button>
+              </div>
+
+              <div className="cms-grid-2">
+                <Field label="Section Title" value={draft.rolesSection.title} onChange={(v) => updateDraft((d) => { d.rolesSection.title = v; })} />
+                <Field label="Badge Label (leave blank to hide)" value={draft.rolesSection.placeholderBadge} onChange={(v) => updateDraft((d) => { d.rolesSection.placeholderBadge = v; })} />
+              </div>
+              <Field label="Intro Text" value={draft.rolesSection.intro} multiline rows={2} onChange={(v) => updateDraft((d) => { d.rolesSection.intro = v; })} />
+
+              {draft.rolesSection.items.map((item, idx) => (
+                <div key={`${item.id}-${idx}`} className="cms-card">
+                  <div className="cms-card-header">
+                    <strong>Role {item.id}</strong>
+                    <button
+                      type="button"
+                      className="cms-icon-danger"
+                      onClick={() => updateDraft((d) => { d.rolesSection.items.splice(idx, 1); })}
+                      aria-label="Delete role"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                  <div className="cms-grid-2">
+                    <Field label="Number / ID" value={item.id} onChange={(v) => updateDraft((d) => { d.rolesSection.items[idx].id = v; })} />
+                    <Field label="Role Title" value={item.title} onChange={(v) => updateDraft((d) => { d.rolesSection.items[idx].title = v; })} />
+                  </div>
+                  <Field label="Description" value={item.description} multiline rows={3} onChange={(v) => updateDraft((d) => { d.rolesSection.items[idx].description = v; })} />
+                  <Field
+                    label="Highlights (comma-separated)"
+                    value={(item.highlights || []).join(', ')}
+                    onChange={(v) => updateDraft((d) => { d.rolesSection.items[idx].highlights = splitComma(v); })}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'works' && (
+            <div className="cms-panel">
+              <div className="cms-panel-header">
+                <h2 className="cms-panel-title">Works &amp; Projects</h2>
+                <button
+                  type="button"
+                  className="cms-btn cms-btn-secondary"
+                  onClick={() =>
+                    updateDraft((d) => {
+                      const nextId = String(d.worksSection.items.length + 1).padStart(2, '0');
+                      d.worksSection.items.push({
+                        id: nextId,
+                        title: 'New Project',
+                        image: '/Images/Projects/pmis.webp',
+                        imageBase: '/Images/Projects/pmis',
+                        tags: ['Tag 1', 'Tag 2'],
+                        description: 'Project summary here.',
+                        features: ['Feature 1'],
+                        technologies: 'Python · React',
+                        link: '',
+                        github: ''
+                      });
+                    })
+                  }
+                >
+                  <Plus size={15} /> Add Project
+                </button>
+              </div>
+
+              <div className="cms-grid-3">
+                <Field label="Section Title" value={draft.worksSection.title} onChange={(v) => updateDraft((d) => { d.worksSection.title = v; })} />
+                <Field label="Live Demo Button" value={draft.worksSection.liveDemoLabel} onChange={(v) => updateDraft((d) => { d.worksSection.liveDemoLabel = v; })} />
+                <Field label="GitHub Button" value={draft.worksSection.githubLabel} onChange={(v) => updateDraft((d) => { d.worksSection.githubLabel = v; })} />
+                <Field label="Features Heading" value={draft.worksSection.keyFeaturesLabel} onChange={(v) => updateDraft((d) => { d.worksSection.keyFeaturesLabel = v; })} />
+                <Field label="Technologies Heading" value={draft.worksSection.technologiesLabel} onChange={(v) => updateDraft((d) => { d.worksSection.technologiesLabel = v; })} />
+              </div>
+
+              {draft.worksSection.items.map((item, idx) => (
+                <div key={`${item.id}-${idx}`} className="cms-card">
+                  <div className="cms-card-header">
+                    <strong>{item.id} · {item.title || 'Untitled Project'}</strong>
+                    <button
+                      type="button"
+                      className="cms-icon-danger"
+                      onClick={() => updateDraft((d) => { d.worksSection.items.splice(idx, 1); })}
+                      aria-label="Delete project"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                  <div className="cms-grid-2">
+                    <Field label="ID" value={item.id} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].id = v; })} />
+                    <Field label="Project Title" value={item.title} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].title = v; })} />
+                    <Field label="Live Demo URL (optional)" value={item.link} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].link = v; })} />
+                    <Field label="GitHub URL (optional)" value={item.github} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].github = v; })} />
+                    <Field label="Image Base Path" value={item.imageBase} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].imageBase = v; d.worksSection.items[idx].image = `${v}.webp`; })} hint="e.g. /Images/Projects/pmis" />
+                    <Field label="Tags (comma-separated)" value={(item.tags || []).join(', ')} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].tags = splitComma(v); })} />
+                  </div>
+                  <Field label="Description" value={item.description} multiline rows={4} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].description = v; })} />
+                  <Field label="Key Features (one per line)" value={(item.features || []).join('\n')} multiline rows={4} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].features = splitLines(v); })} />
+                  <Field label="Technologies" value={item.technologies} onChange={(v) => updateDraft((d) => { d.worksSection.items[idx].technologies = v; })} />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'experience' && (
+            <div className="cms-panel">
+              <div className="cms-panel-header">
+                <h2 className="cms-panel-title">Experience Section</h2>
+                <button
+                  type="button"
+                  className="cms-btn cms-btn-secondary"
+                  onClick={() =>
+                    updateDraft((d) => {
+                      d.experienceSection.items.push({
+                        company: 'New Company',
+                        logo: '/Images/GTech.webp',
+                        roles: [
+                          {
+                            title: 'Role Title',
+                            date: 'Month YYYY – Present',
+                            description: 'Describe your role.',
+                            tags: ['Tag 1']
+                          }
+                        ]
+                      });
+                    })
+                  }
+                >
+                  <Plus size={15} /> Add Company
+                </button>
+              </div>
+
+              <Field label="Section Title" value={draft.experienceSection.title} onChange={(v) => updateDraft((d) => { d.experienceSection.title = v; })} />
+
+              {draft.experienceSection.items.map((exp, eIdx) => (
+                <div key={`${exp.company}-${eIdx}`} className="cms-card">
+                  <div className="cms-card-header">
+                    <strong>{exp.company || 'Company'}</strong>
+                    <button
+                      type="button"
+                      className="cms-icon-danger"
+                      onClick={() => updateDraft((d) => { d.experienceSection.items.splice(eIdx, 1); })}
+                      aria-label="Delete company"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                  <div className="cms-grid-2">
+                    <Field label="Company Name" value={exp.company} onChange={(v) => updateDraft((d) => { d.experienceSection.items[eIdx].company = v; })} />
+                    <Field label="Logo Path" value={exp.logo} onChange={(v) => updateDraft((d) => { d.experienceSection.items[eIdx].logo = v; })} />
+                  </div>
+
+                  {exp.roles.map((role, rIdx) => (
+                    <div key={`${role.title}-${rIdx}`} className="cms-subcard">
+                      <div className="cms-card-header">
+                        <span>Role {rIdx + 1}</span>
+                        <button
+                          type="button"
+                          className="cms-icon-danger"
+                          onClick={() => updateDraft((d) => { d.experienceSection.items[eIdx].roles.splice(rIdx, 1); })}
+                          aria-label="Delete role"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                      <div className="cms-grid-2">
+                        <Field label="Role Title" value={role.title} onChange={(v) => updateDraft((d) => { d.experienceSection.items[eIdx].roles[rIdx].title = v; })} />
+                        <Field label="Timeline" value={role.date} onChange={(v) => updateDraft((d) => { d.experienceSection.items[eIdx].roles[rIdx].date = v; })} />
+                      </div>
+                      <Field label="Description" value={role.description} multiline rows={3} onChange={(v) => updateDraft((d) => { d.experienceSection.items[eIdx].roles[rIdx].description = v; })} />
+                      <Field label="Tags (comma-separated)" value={(role.tags || []).join(', ')} onChange={(v) => updateDraft((d) => { d.experienceSection.items[eIdx].roles[rIdx].tags = splitComma(v); })} />
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    className="cms-btn cms-btn-secondary"
+                    onClick={() =>
+                      updateDraft((d) => {
+                        d.experienceSection.items[eIdx].roles.push({
+                          title: 'New Role',
+                          date: 'Month YYYY – Month YYYY',
+                          description: '',
+                          tags: []
+                        });
+                      })
+                    }
+                  >
+                    <Plus size={14} /> Add Role to {exp.company || 'Company'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'tools' && (
+            <div className="cms-panel">
+              <div className="cms-panel-header">
+                <h2 className="cms-panel-title">Tools Section</h2>
+                <button
+                  type="button"
+                  className="cms-btn cms-btn-secondary"
+                  onClick={() =>
+                    updateDraft((d) => {
+                      d.toolsSection.items.push({ name: 'New Tool', category: 'Category' });
+                    })
+                  }
+                >
+                  <Plus size={15} /> Add Tool
+                </button>
+              </div>
+
+              <Field label="Section Title" value={draft.toolsSection.title} onChange={(v) => updateDraft((d) => { d.toolsSection.title = v; })} />
+              <Field label="Intro Text" value={draft.toolsSection.intro} multiline rows={2} onChange={(v) => updateDraft((d) => { d.toolsSection.intro = v; })} />
+
+              <div className="cms-tools-list">
+                {draft.toolsSection.items.map((tool, idx) => (
+                  <div key={`${tool.name}-${idx}`} className="cms-tool-row">
+                    <input
+                      type="text"
+                      className="cms-input"
+                      placeholder="Tool name"
+                      value={tool.name}
+                      onChange={(e) => updateDraft((d) => { d.toolsSection.items[idx].name = e.target.value; })}
+                    />
+                    <input
+                      type="text"
+                      className="cms-input"
+                      placeholder="Category"
+                      value={tool.category}
+                      onChange={(e) => updateDraft((d) => { d.toolsSection.items[idx].category = e.target.value; })}
+                    />
+                    <button
+                      type="button"
+                      className="cms-icon-danger"
+                      onClick={() => updateDraft((d) => { d.toolsSection.items.splice(idx, 1); })}
+                      aria-label="Delete tool"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'contact' && (
+            <div className="cms-panel">
+              <h2 className="cms-panel-title">Contact &amp; Footer</h2>
+              <div className="cms-grid-2">
+                <Field label="LinkedIn Label" value={draft.contact.linkedinLabel} onChange={(v) => updateDraft((d) => { d.contact.linkedinLabel = v; })} />
+                <Field label="LinkedIn URL" value={draft.contact.linkedinUrl} onChange={(v) => updateDraft((d) => { d.contact.linkedinUrl = v; })} />
+                <Field label="GitHub Label" value={draft.contact.githubLabel} onChange={(v) => updateDraft((d) => { d.contact.githubLabel = v; })} />
+                <Field label="GitHub URL" value={draft.contact.githubUrl} onChange={(v) => updateDraft((d) => { d.contact.githubUrl = v; })} />
+                <Field label="Instagram Label" value={draft.contact.instagramLabel} onChange={(v) => updateDraft((d) => { d.contact.instagramLabel = v; })} />
+                <Field label="Instagram URL" value={draft.contact.instagramUrl} onChange={(v) => updateDraft((d) => { d.contact.instagramUrl = v; })} />
+                <Field label="Email Heading" value={draft.contact.emailLabel} onChange={(v) => updateDraft((d) => { d.contact.emailLabel = v; })} />
+                <Field label="Email Address" value={draft.contact.email} onChange={(v) => updateDraft((d) => { d.contact.email = v; })} />
+                <Field label="Availability Text" value={draft.contact.availabilityText} onChange={(v) => updateDraft((d) => { d.contact.availabilityText = v; })} />
+                <Field label="Footer Name" value={draft.contact.name} onChange={(v) => updateDraft((d) => { d.contact.name = v; })} />
+                <Field label="Copyright" value={draft.contact.copyright} onChange={(v) => updateDraft((d) => { d.contact.copyright = v; })} />
+                <Field label="Big Banner Left Text" value={draft.contact.reachLeft} onChange={(v) => updateDraft((d) => { d.contact.reachLeft = v; })} />
+                <Field label="Big Banner Right Text" value={draft.contact.reachRight} onChange={(v) => updateDraft((d) => { d.contact.reachRight = v; })} />
+              </div>
+              <Field label="Footer Quote (multi-line)" value={draft.contact.quote} multiline rows={2} onChange={(v) => updateDraft((d) => { d.contact.quote = v; })} />
+            </div>
+          )}
+
+          <p className="cms-storage-note">
+            Note: Changes save instantly in this browser (<code>localStorage</code>). Use <strong>Export</strong> to download a backup JSON file when you want to commit permanent updates across all visitors and devices.
+          </p>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default AdminDashboard;

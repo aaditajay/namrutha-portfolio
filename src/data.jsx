@@ -136,6 +136,52 @@ export const projects = [
   }
 ];
 
+export const roles = [
+  {
+    id: '01',
+    title: 'AI / ML Engineer',
+    subtitle: 'Placeholder · Edit in src/data.jsx',
+    description: 'Designing, training, and evaluating machine learning and deep learning models — from time-series forecasting and computer vision to production inference pipelines.',
+    highlights: ['Predictive Modeling', 'Deep Learning', 'Model Evaluation']
+  },
+  {
+    id: '02',
+    title: 'Generative AI Builder',
+    subtitle: 'Placeholder · Edit in src/data.jsx',
+    description: 'Building practical LLM applications, hybrid RAG pipelines, and semantic search tools powered by vector databases and modern embedding workflows.',
+    highlights: ['RAG Systems', 'LLM Apps', 'Vector Search']
+  },
+  {
+    id: '03',
+    title: 'Data Analyst',
+    subtitle: 'Placeholder · Edit in src/data.jsx',
+    description: 'Cleaning, exploring, and visualizing data to uncover patterns, communicate clear stories, and support better product and business decisions.',
+    highlights: ['Data Cleaning', 'Insights & KPIs', 'Dashboards']
+  },
+  {
+    id: '04',
+    title: 'Operations & Creative Coordinator',
+    subtitle: 'Placeholder · Edit in src/data.jsx',
+    description: 'Bridging technology with people — coordinating teams, organizing programs, shaping communication, and keeping fast-moving projects structured.',
+    highlights: ['Team Coordination', 'Program Ops', 'Communication']
+  }
+];
+
+export const tools = [
+  { name: 'Notion', category: 'Docs & Planning' },
+  { name: 'Figma', category: 'UI / UX Design' },
+  { name: 'Canva', category: 'Graphics & Decks' },
+  { name: 'Slack', category: 'Team Communication' },
+  { name: 'Google Workspace', category: 'Docs, Sheets & Slides' },
+  { name: 'GitHub', category: 'Version Control' },
+  { name: 'VS Code', category: 'Code Editor' },
+  { name: 'Google Colab', category: 'Notebooks & GPUs' },
+  { name: 'Discord', category: 'Community' },
+  { name: 'Zoom', category: 'Meetings' },
+  { name: 'Postman', category: 'API Testing' },
+  { name: 'Jupyter', category: 'Data & Experiments' }
+];
+
 export const skills = {
   'PROGRAMMING': ['Python', 'SQL', 'Java', 'C', 'C++'],
   'MACHINE LEARNING': ['Scikit-learn', 'Pandas', 'NumPy', 'Feature Engineering', 'Model Evaluation', 'Time-Series ML'],
