@@ -2,6 +2,8 @@ export const projects = [
   {
     id: '01',
     title: 'Unified Predictive Maintenance Intelligence Stack',
+    image: '/Images/Projects/pmis.webp',
+    imageBase: '/Images/Projects/pmis',
     tags: ['Predictive Maintenance', 'ConvLSTM', 'Time-Series'],
     description: 'A unified predictive maintenance framework designed to standardize predictive maintenance workflows across aircraft, automotive, and industrial machinery. The project focuses on predicting equipment health, identifying failures, and estimating Remaining Useful Life (RUL) using machine learning and deep learning techniques. A hybrid ConvLSTM-FDPM architecture combines CNN-based feature extraction with LSTM-based temporal modelling to capture both patterns in sensor data and their evolution over time.',
     features: [
@@ -35,6 +37,8 @@ export const projects = [
   {
     id: '02',
     title: 'PrecisionRAG',
+    image: '/Images/Projects/precision-rag.webp',
+    imageBase: '/Images/Projects/precision-rag',
     tags: ['RAG', 'Hybrid Retrieval', 'Vector Search'],
     description: 'A production-oriented Retrieval-Augmented Generation system designed to solve a common weakness in conventional RAG systems: semantic search can struggle with exact identifiers. PrecisionRAG combines dense vector retrieval with lexical retrieval so the system can handle both natural-language questions and exact structured identifiers such as article numbers, invoice IDs, and product codes.',
     architecture: 'User Query → Hybrid Retrieval → Candidate Documents → Context → LLM → Response',
@@ -65,6 +69,8 @@ export const projects = [
   {
     id: '03',
     title: 'Viteai',
+    image: '/Images/Projects/viteai.webp',
+    imageBase: '/Images/Projects/viteai',
     tags: ['AI App', 'Resume Analyzer', 'FastAPI', 'Next.js'],
     description: "An AI-powered career platform designed to help candidates understand the quality of their resumes, identify skill gaps, improve ATS compatibility, and prepare for interviews. Odyssey analyzes uploaded resumes and generates structured insights based on the candidate's skills, projects, experience, and target career path.",
     architecture: 'Next.js Frontend → FastAPI API → PostgreSQL → AI/RAG Layer',
@@ -81,6 +87,8 @@ export const projects = [
   {
     id: '04',
     title: "Early Detection of Parkinson's Disease Using Spiral Images",
+    image: '/Images/Projects/parkinsons.webp',
+    imageBase: '/Images/Projects/parkinsons',
     tags: ['Computer Vision', 'Deep Learning', 'Medical Imaging'],
     description: "A machine learning/computer vision project focused on early detection of Parkinson's disease using spiral drawing patterns. The system analyses spiral images and attempts to identify patterns associated with motor abnormalities.",
     features: [
@@ -96,6 +104,8 @@ export const projects = [
   {
     id: '05',
     title: 'ResQ',
+    image: '/Images/Projects/resq.webp',
+    imageBase: '/Images/Projects/resq',
     tags: ['Offline-First', 'Disaster Response', 'AI Assistant'],
     description: 'An AI-assisted disaster-response concept designed to provide useful information when internet connectivity is unavailable or unreliable. The project focuses on making essential disaster-response information accessible through an offline-first architecture.',
     features: [
@@ -111,6 +121,8 @@ export const projects = [
   {
     id: '06',
     title: 'YOLOv8 Object Detection System',
+    image: '/Images/Projects/yolov8.webp',
+    imageBase: '/Images/Projects/yolov8',
     tags: ['YOLOv8', 'Object Detection', 'Computer Vision'],
     description: 'A computer vision implementation using YOLOv8 for detecting and localizing objects within images and video. The project involved experimenting with object detection workflows using the Ultralytics framework.',
     features: [
@@ -139,12 +151,24 @@ export const skills = {
 
 export const experiences = [
   {
+    company: 'GTech',
+    logo: '/Images/GTech.webp',
+    roles: [
+      {
+        title: 'Administrative Intern',
+        date: 'Nov 2026 – Present',
+        description: 'Supporting administrative operations, team coordination, and day-to-day organizational workflows at GTech.',
+        tags: ['Administration', 'Operations', 'Coordination']
+      }
+    ]
+  },
+  {
     company: 'Assistrend AI',
-    logo: '/Images/assistrend.png',
+    logo: '/Images/assistrend.webp',
     roles: [
       {
         title: 'Human Resources Intern',
-        date: 'Jul 2026 – Present',
+        date: 'Jul 2026 – Oct 2026',
         description: 'Working at the intersection of people, processes, and a growing startup environment — supporting HR operations, coordinating with people, and getting a closer look at how teams and organizations work.',
         tags: ['People', 'Operations', 'Coordination']
       }
@@ -152,7 +176,7 @@ export const experiences = [
   },
   {
     company: 'µLearn SBC',
-    logo: '/Images/musbc.png',
+    logo: '/Images/musbc.webp',
     roles: [
       {
         title: 'Marketing Lead',

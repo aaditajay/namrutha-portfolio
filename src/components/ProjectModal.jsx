@@ -1,73 +1,151 @@
-import React, { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const ProjectModal = ({ project, onClose }) => {
-  // Prevent scrolling when modal is open
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = 'auto';
-    };
-  }, []);
+const toExternalUrl = (url) => (url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`);
 
-  if (!project) return null;
+const ProjectModal = ({ project, onClose }) => {
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (!project) return;
+
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [project, onClose]);
 
   return (
     <AnimatePresence>
-      <motion.div 
-        className="project-modal-overlay"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-      >
-        <motion.div 
-          className="project-modal-content"
-          initial={{ y: 50, opacity: 0, scale: 0.95 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: 20, opacity: 0, scale: 0.95 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          onClick={(e) => e.stopPropagation()} // prevent clicks inside from closing
+      {project && (
+        <motion.div
+          className="project-modal-overlay"
+          data-lenis-prevent
+          data-lenis-prevent-wheel
+          data-lenis-prevent-touch
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22 }}
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="project-modal-title"
         >
-          <button className="project-modal-close interactive" onClick={onClose} data-cursor-text="CLOSE">&times;</button>
-          
-          <img src={project.imageSrc} alt={project.title} className="project-modal-image" />
-          
-          <div className="project-modal-body">
-            <div>
-              <h2 className="project-modal-title">{project.title}</h2>
-              <div className="project-modal-tags">
-                {project.tags.map((tag, i) => <span key={i}>{tag}</span>)}
-              </div>
-            </div>
+          <motion.div
+            className="project-modal-content"
+            data-lenis-prevent
+            data-lenis-prevent-wheel
+            data-lenis-prevent-touch
+            initial={{ y: 32, opacity: 0, scale: 0.97 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 16, opacity: 0, scale: 0.97 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="project-modal-close interactive"
+              onClick={onClose}
+              aria-label="Close project details"
+              data-cursor-text="CLOSE"
+            >
+              &times;
+            </button>
 
-            <p style={{ fontSize: '1.1rem', lineHeight: '1.6', opacity: 0.9 }}>{project.description}</p>
+            <div
+              ref={scrollRef}
+              className="project-modal-scroll"
+              data-lenis-prevent
+              data-lenis-prevent-wheel
+              data-lenis-prevent-touch
+            >
+              <picture>
+                <source srcSet={`${project.imageBase}.avif`} type="image/avif" />
+                <source srcSet={`${project.imageBase}.webp`} type="image/webp" />
+                <img
+                  src={project.image}
+                  alt={project.title}
+                  className="project-modal-image"
+                  width="1000"
+                  height="563"
+                  decoding="async"
+                />
+              </picture>
 
-            <div className="project-modal-grid">
-              {project.features && (
-                <div>
-                  <h3 className="modal-section-title">Key Features</h3>
-                  <ul style={{ listStyleType: 'disc', paddingLeft: '1.25rem', opacity: 0.9, lineHeight: '1.6' }}>
-                    {project.features.map((f, i) => <li key={i}>{f}</li>)}
-                  </ul>
-                </div>
-              )}
-
-              <div>
-                <h3 className="modal-section-title">Technologies</h3>
-                <p style={{ opacity: 0.9, lineHeight: '1.6' }}>{project.technologies}</p>
-                
-                {(project.link || project.github) && (
-                  <div className="modal-links" style={{ marginTop: '2rem' }}>
-                    {project.link && <a href={`https://${project.link}`} target="_blank" rel="noreferrer" className="interactive" data-cursor-text="VISIT">Live Demo ↗</a>}
-                    {project.github && <a href={`https://${project.github}`} target="_blank" rel="noreferrer" className="interactive" data-cursor-text="CODE">GitHub ↗</a>}
+              <div className="project-modal-body">
+                <div className="project-modal-header">
+                  <div className="project-modal-heading-group">
+                    <h2 id="project-modal-title" className="project-modal-title">
+                      {project.title}
+                    </h2>
+                    <div className="project-modal-tags">
+                      {project.tags.map((tag) => (
+                        <span key={tag}>{tag}</span>
+                      ))}
+                    </div>
                   </div>
-                )}
+
+                  {(project.link || project.github) && (
+                    <div className="modal-links">
+                      {project.link && (
+                        <a
+                          href={toExternalUrl(project.link)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="modal-link-primary interactive"
+                          data-cursor-text="VISIT"
+                        >
+                          Live Demo ↗
+                        </a>
+                      )}
+                      {project.github && (
+                        <a
+                          href={toExternalUrl(project.github)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="modal-link-secondary interactive"
+                          data-cursor-text="CODE"
+                        >
+                          GitHub ↗
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <p className="project-modal-desc">{project.description}</p>
+
+                <div className="project-modal-grid">
+                  {project.features && (
+                    <div>
+                      <h3 className="modal-section-title">Key Features</h3>
+                      <ul className="project-modal-features">
+                        {project.features.map((f) => (
+                          <li key={f}>{f}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div>
+                    <h3 className="modal-section-title">Technologies</h3>
+                    <p className="project-modal-tech">{project.technologies}</p>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
+          </motion.div>
         </motion.div>
-      </motion.div>
+      )}
     </AnimatePresence>
   );
 };

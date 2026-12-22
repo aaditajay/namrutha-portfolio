@@ -1,18 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import '../index.css';
 
 const SplashScreen = ({ onComplete }) => {
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
-    // Hide the splash screen after the animation sequence finishes (e.g., 2.5 seconds)
-    const timer = setTimeout(() => {
+    let finishTimer;
+    const hideTimer = setTimeout(() => {
       setIsVisible(false);
-      setTimeout(onComplete, 800); // Allow time for the exit animation to finish before unmounting
-    }, 2500);
+      finishTimer = setTimeout(onComplete, 500);
+    }, 1500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(hideTimer);
+      clearTimeout(finishTimer);
+    };
   }, [onComplete]);
 
   return (
@@ -22,22 +24,26 @@ const SplashScreen = ({ onComplete }) => {
           className="splash-screen"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.8, ease: "easeInOut" }}
+          transition={{ duration: 0.5, ease: 'easeInOut' }}
         >
           <div className="splash-content">
-            <motion.img 
-              src="/Images/nlogo.png" 
-              alt="Logo" 
+            <motion.img
+              src="/Images/nlogo.webp"
+              alt="Logo"
               className="splash-logo"
+              width="320"
+              height="176"
+              decoding="sync"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
+              transition={{ duration: 0.5, ease: 'easeOut' }}
             />
-            <motion.div 
+            <motion.div
               className="splash-line"
-              initial={{ width: 0 }}
-              animate={{ width: "100%" }}
-              transition={{ duration: 1.5, delay: 0.5, ease: "easeInOut" }}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 1.0, delay: 0.25, ease: 'easeInOut' }}
+              style={{ transformOrigin: 'left center', width: '100%' }}
             />
           </div>
         </motion.div>
