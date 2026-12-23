@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://namruthabhasi.site/sitemap.xml
+Sitemap: https://www.namruthabhasi.site/sitemap.xml
