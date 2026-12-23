@@ -5,11 +5,17 @@ const SplashScreen = ({ onComplete }) => {
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
+    try {
+      window.sessionStorage.setItem('nams_splash_seen', '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+
     let finishTimer;
     const hideTimer = setTimeout(() => {
       setIsVisible(false);
-      finishTimer = setTimeout(onComplete, 500);
-    }, 1500);
+      finishTimer = setTimeout(onComplete, 450);
+    }, 1100);
 
     return () => {
       clearTimeout(hideTimer);
@@ -22,27 +28,28 @@ const SplashScreen = ({ onComplete }) => {
       {isVisible && (
         <motion.div
           className="splash-screen"
+          aria-hidden="true"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.5, ease: 'easeInOut' }}
+          transition={{ duration: 0.45, ease: 'easeInOut' }}
         >
           <div className="splash-content">
             <motion.img
               src="/Images/nlogo.webp"
-              alt="Logo"
+              alt="Namrutha Bhasi logo"
               className="splash-logo"
-              width="320"
-              height="176"
+              width="240"
+              height="132"
               decoding="sync"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: 'easeOut' }}
+              transition={{ duration: 0.45, ease: 'easeOut' }}
             />
             <motion.div
               className="splash-line"
               initial={{ scaleX: 0 }}
               animate={{ scaleX: 1 }}
-              transition={{ duration: 1.0, delay: 0.25, ease: 'easeInOut' }}
+              transition={{ duration: 0.85, delay: 0.15, ease: 'easeInOut' }}
               style={{ transformOrigin: 'left center', width: '100%' }}
             />
           </div>

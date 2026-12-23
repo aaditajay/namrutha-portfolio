@@ -68,11 +68,11 @@ export const projects = [
   },
   {
     id: '03',
-    title: 'Viteai',
+    title: 'VitaeAI',
     image: '/Images/Projects/viteai.webp',
     imageBase: '/Images/Projects/viteai',
     tags: ['AI App', 'Resume Analyzer', 'FastAPI', 'Next.js'],
-    description: "An AI-powered career platform designed to help candidates understand the quality of their resumes, identify skill gaps, improve ATS compatibility, and prepare for interviews. Odyssey analyzes uploaded resumes and generates structured insights based on the candidate's skills, projects, experience, and target career path.",
+    description: "An AI-powered career platform designed to help candidates understand the quality of their resumes, identify skill gaps, improve ATS compatibility, and prepare for interviews. VitaeAI analyzes uploaded resumes and generates structured insights based on the candidate's skills, projects, experience, and target career path.",
     architecture: 'Next.js Frontend → FastAPI API → PostgreSQL → AI/RAG Layer',
     features: [
       'Resume parsing and overall scoring',

@@ -13,11 +13,12 @@ const preloadModalImage = (imageBase) => {
   document.head.appendChild(link);
 };
 
-const ProjectItem = React.memo(({ project, onClick }) => {
+const ProjectItem = React.memo(({ project, onClick, isClone = false }) => {
   const handlePrefetch = () => preloadModalImage(project.imageBase);
+  const HeadingTag = isClone ? 'p' : 'h3';
 
   return (
-    <div
+    <article
       className="project-item interactive"
       onClick={() => onClick(project)}
       onPointerEnter={handlePrefetch}
@@ -25,8 +26,10 @@ const ProjectItem = React.memo(({ project, onClick }) => {
       onTouchStart={handlePrefetch}
       data-cursor-text="OPEN"
       role="button"
-      tabIndex={0}
+      tabIndex={isClone ? -1 : 0}
+      aria-label={isClone ? undefined : `Open project details for ${project.title}`}
       onKeyDown={(e) => {
+        if (isClone) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           onClick(project);
@@ -40,7 +43,7 @@ const ProjectItem = React.memo(({ project, onClick }) => {
             <source srcSet={`${project.imageBase}-sm.webp`} type="image/webp" />
             <img
               src={`${project.imageBase}-sm.webp`}
-              alt={project.title}
+              alt={isClone ? '' : `${project.title} project preview`}
               width="640"
               height="360"
               loading="lazy"
@@ -51,7 +54,10 @@ const ProjectItem = React.memo(({ project, onClick }) => {
         </div>
 
         <div>
-          <h3 className="project-name">{project.title}</h3>
+          <HeadingTag className="project-name">{project.title}</HeadingTag>
+          {project.description && (
+            <p className="project-summary">{project.description}</p>
+          )}
           <div className="project-preview-tags">
             {project.tags.map((tag) => (
               <span key={tag}>{tag}</span>
@@ -59,7 +65,7 @@ const ProjectItem = React.memo(({ project, onClick }) => {
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 });
 

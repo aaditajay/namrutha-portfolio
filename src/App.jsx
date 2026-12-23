@@ -62,7 +62,14 @@ const App = () => {
   const [content, setContent] = useState(loadContent);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
   const [syncSource, setSyncSource] = useState('local');
-  const [showSplash, setShowSplash] = useState(() => !isAdminRoute());
+  const [showSplash, setShowSplash] = useState(() => {
+    if (isAdminRoute()) return false;
+    try {
+      return window.sessionStorage.getItem('nams_splash_seen') !== '1';
+    } catch {
+      return true;
+    }
+  });
   const [selectedProject, setSelectedProject] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -120,10 +127,19 @@ const App = () => {
   }, []);
 
   useEffect(() => {
-    if (content?.meta?.pageTitle) {
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (robotsMeta) {
+      robotsMeta.setAttribute(
+        'content',
+        adminMode ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'
+      );
+    }
+    if (adminMode) {
+      document.title = 'Admin | Namrutha Bhasi';
+    } else if (content?.meta?.pageTitle) {
       document.title = content.meta.pageTitle;
     }
-  }, [content?.meta?.pageTitle]);
+  }, [adminMode, content?.meta?.pageTitle]);
 
   const lenisRef = useRef(null);
 
@@ -203,54 +219,66 @@ const App = () => {
     contact
   } = content;
 
+  const hasValidUrl = (url) => Boolean(url && url.trim() && url.trim() !== '#');
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="app-container">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
         <CustomCursor />
 
         {/* Landing Nav */}
-        <nav className="landing-nav">
-          <img
-            src="/Images/nlogo.webp"
-            alt="Logo"
-            className="nav-brand-logo"
-            width="240"
-            height="132"
-            decoding="async"
-          />
+        <header>
+          <nav className="landing-nav" aria-label="Primary navigation">
+            <a href="#hero" aria-label={`${hero.firstName} ${hero.lastName} — Home`}>
+              <img
+                src="/Images/nlogo.webp"
+                alt=""
+                className="nav-brand-logo"
+                width="240"
+                height="132"
+                decoding="async"
+              />
+            </a>
 
-          <button
-            type="button"
-            className="mobile-menu-btn interactive"
-            onClick={() => setIsMobileMenuOpen(true)}
-            aria-label="Open menu"
-            data-cursor-text="MENU"
-          >
-            ☰
-          </button>
+            <button
+              type="button"
+              className="mobile-menu-btn interactive"
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Open menu"
+              aria-expanded={isMobileMenuOpen}
+              data-cursor-text="MENU"
+            >
+              ☰
+            </button>
 
-          <div className="nav-links">
-            <a href="#hero">{nav.home}</a>
-            <a href="#about">{nav.about}</a>
-            <a href="#work">{nav.works}</a>
-            {settings.showTools && <a href="#tools">{nav.tools}</a>}
-            <a href="#contact">{nav.contact}</a>
-          </div>
-          <a
-            href={nav.resumeUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="nav-resume interactive"
-          >
-            {nav.resumeLabel}
-          </a>
-        </nav>
+            <div className="nav-links">
+              <a href="#hero">{nav.home}</a>
+              <a href="#about">{nav.about}</a>
+              <a href="#work">{nav.works}</a>
+              <a href="#experience">{nav.experience || 'Experience'}</a>
+              {settings.showTools && <a href="#tools">{nav.tools}</a>}
+              <a href="#contact">{nav.contact}</a>
+            </div>
+            <a
+              href={nav.resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nav-resume interactive"
+            >
+              {nav.resumeLabel}
+            </a>
+          </nav>
+        </header>
 
         <AnimatePresence>
           {isMobileMenuOpen && (
-            <motion.div
+            <motion.nav
               className="mobile-nav-overlay"
+              aria-label="Mobile navigation"
               data-lenis-prevent
               initial={{ opacity: 0, y: -24 }}
               animate={{ opacity: 1, y: 0 }}
@@ -269,6 +297,7 @@ const App = () => {
               <a href="#hero" onClick={() => setIsMobileMenuOpen(false)}>{nav.home}</a>
               <a href="#about" onClick={() => setIsMobileMenuOpen(false)}>{nav.about}</a>
               <a href="#work" onClick={() => setIsMobileMenuOpen(false)}>{nav.works}</a>
+              <a href="#experience" onClick={() => setIsMobileMenuOpen(false)}>{nav.experience || 'Experience'}</a>
               {settings.showTools && (
                 <a href="#tools" onClick={() => setIsMobileMenuOpen(false)}>{nav.tools}</a>
               )}
@@ -276,20 +305,21 @@ const App = () => {
               <a
                 href={nav.resumeUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 {nav.resumeMenuLabel}
               </a>
-            </motion.div>
+            </motion.nav>
           )}
         </AnimatePresence>
 
-        <main>
+        <main id="main-content">
           {/* HERO SECTION */}
           <section
             id="hero"
             className="hero-section interactive"
+            aria-labelledby="hero-heading"
             data-cursor-text={hero.cursorText}
           >
             <picture>
@@ -305,8 +335,7 @@ const App = () => {
               />
               <img
                 src="/Images/landing.webp"
-                alt=""
-                aria-hidden="true"
+                alt="Portrait of Namrutha Bhasi standing beside a wooden doorway and garden fence"
                 className="hero-bg-image"
                 width="1600"
                 height="874"
@@ -314,17 +343,22 @@ const App = () => {
                 decoding="sync"
               />
             </picture>
-            <div className="hero-overlay-text">
-              <div className="hero-name-left hero-enter">{hero.firstName}</div>
-              <div className="hero-name-right hero-enter">{hero.lastName}</div>
-            </div>
+            <h1 id="hero-heading" className="hero-overlay-text hero-h1">
+              <span className="hero-name-left hero-enter">{hero.firstName}</span>
+              <span className="sr-only"> </span>
+              <span className="hero-name-right hero-enter">{hero.lastName}</span>
+            </h1>
+            <p className="sr-only">
+              AI/ML Engineer, Data Analyst, and Generative AI builder specializing in predictive maintenance, retrieval-augmented generation, and computer vision.
+            </p>
           </section>
 
           {/* ABOUT SECTION */}
-          <section id="about" className="about-section">
+          <section id="about" className="about-section" aria-labelledby="about-heading">
             <img
               src="/Images/nlogo.webp"
-              alt="Logo"
+              alt=""
+              aria-hidden="true"
               className="about-header-logo"
               width="240"
               height="132"
@@ -336,7 +370,7 @@ const App = () => {
               {/* ROW 1 */}
               <div className="about-layout">
                 <div className="about-content">
-                  <Reveal as="h2" className="section-title">{about.title}</Reveal>
+                  <Reveal as="h2" id="about-heading" className="section-title">{about.title}</Reveal>
                   <Reveal as="p" delay={60}>{about.row1Paragraph1}</Reveal>
                   <Reveal as="p" delay={120}>{about.row1Paragraph2}</Reveal>
                   <Reveal as="p" className="green-text" delay={180}>{about.row1Highlight}</Reveal>
@@ -356,7 +390,7 @@ const App = () => {
                     />
                     <img
                       src="/Images/red1.webp"
-                      alt={hero.firstName}
+                      alt={`Portrait of ${hero.firstName} ${hero.lastName} outdoors in a red dress`}
                       width="800"
                       height="1000"
                       style={{ marginBottom: '1rem' }}
@@ -386,7 +420,7 @@ const App = () => {
                     />
                     <img
                       src="/Images/brown1.webp"
-                      alt="Technology"
+                      alt={`Portrait of ${hero.firstName} ${hero.lastName} smiling beneath warm string lights`}
                       width="800"
                       height="1016"
                       style={{ marginBottom: '1rem' }}
@@ -411,10 +445,10 @@ const App = () => {
 
           {/* ROLES / WHO I AM SECTION (Toggleable via CMS) */}
           {settings.showWhatIDo && (
-            <section id="roles" className="section roles-section">
+            <section id="roles" className="section roles-section" aria-labelledby="roles-heading">
               <div className="container">
                 <div className="roles-header">
-                  <Reveal as="h2" className="works-title">{rolesSection.title}</Reveal>
+                  <Reveal as="h2" id="roles-heading" className="works-title">{rolesSection.title}</Reveal>
                   <Reveal as="p" className="roles-intro" delay={60}>{rolesSection.intro}</Reveal>
                 </div>
 
@@ -442,7 +476,7 @@ const App = () => {
           )}
 
           {/* PROJECTS SECTION */}
-          <section id="work" className="section projects-section">
+          <section id="work" className="section projects-section" aria-labelledby="works-heading">
             <WorksCarousel
               title={worksSection.title}
               projects={worksSection.items}
@@ -451,9 +485,9 @@ const App = () => {
           </section>
 
           {/* EXPERIENCE SECTION */}
-          <section id="experience" className="section experience-section">
+          <section id="experience" className="section experience-section" aria-labelledby="experience-heading">
             <div className="container works-header">
-              <Reveal as="h2" className="works-title">{experienceSection.title}</Reveal>
+              <Reveal as="h2" id="experience-heading" className="works-title">{experienceSection.title}</Reveal>
             </div>
             <div className="container experience-list">
               {experienceSection.items.map((exp, eIdx) => (
@@ -461,7 +495,7 @@ const App = () => {
                   <div className="experience-company-col">
                     <img
                       src={exp.logo}
-                      alt={exp.company}
+                      alt={`${exp.company} logo`}
                       className="experience-logo"
                       loading="lazy"
                       decoding="async"
@@ -490,10 +524,10 @@ const App = () => {
 
           {/* TOOLS SECTION (Toggleable via CMS) */}
           {settings.showTools && (
-            <section id="tools" className="section tools-section">
+            <section id="tools" className="section tools-section" aria-labelledby="tools-heading">
               <div className="container">
                 <div className="tools-header">
-                  <Reveal as="h2" className="works-title">{toolsSection.title}</Reveal>
+                  <Reveal as="h2" id="tools-heading" className="works-title">{toolsSection.title}</Reveal>
                   <Reveal as="p" className="tools-intro" delay={60}>{toolsSection.intro}</Reveal>
                 </div>
 
@@ -516,60 +550,66 @@ const App = () => {
               </div>
             </section>
           )}
-
-          {/* CONTACT SECTION */}
-          <section id="contact" className="section contact-section">
-            <div className="contact-top-row">
-              <div className="contact-col">
-                <a href={contact.linkedinUrl} target="_blank" rel="noreferrer" className="interactive">{contact.linkedinLabel}</a>
-                <a href={contact.githubUrl} target="_blank" rel="noreferrer" className="interactive">{contact.githubLabel}</a>
-                <a href={contact.instagramUrl} className="interactive">{contact.instagramLabel}</a>
-              </div>
-
-              <div className="contact-col">
-                <span className="label">{contact.emailLabel}</span>
-                <a href={`mailto:${contact.email}`} className="interactive">{contact.email}</a>
-              </div>
-
-              <div className="contact-col">
-                <LiveClock />
-                <span className="label">{contact.availabilityText}</span>
-              </div>
-
-              <div className="contact-col">
-                <span className="label">{contact.name}</span>
-                <span className="label">{contact.copyright}</span>
-              </div>
-
-              <div className="contact-col contact-quote">
-                <MultilineText text={contact.quote} />
-              </div>
-            </div>
-
-            <div className="contact-bottom-row">
-              <div className="reach-me-out-text">
-                <span>{contact.reachLeft}</span>
-                <div className="out-wrapper">
-                  <div className="o-mask interactive" data-cursor-text="CONTACT">
-                    <picture>
-                      <source srcSet="/Images/contact1.avif" type="image/avif" />
-                      <source srcSet="/Images/contact1.webp" type="image/webp" />
-                      <img
-                        src="/Images/contact1.webp"
-                        alt={hero.firstName}
-                        width="320"
-                        height="320"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </picture>
-                  </div>
-                  <span>{contact.reachRight}</span>
-                </div>
-              </div>
-            </div>
-          </section>
         </main>
+
+        {/* CONTACT SECTION */}
+        <footer id="contact" className="section contact-section" aria-label="Contact and footer">
+          <div className="contact-top-row">
+            <div className="contact-col">
+              {hasValidUrl(contact.linkedinUrl) && (
+                <a href={contact.linkedinUrl} target="_blank" rel="noopener noreferrer" className="interactive">{contact.linkedinLabel}</a>
+              )}
+              {hasValidUrl(contact.githubUrl) && (
+                <a href={contact.githubUrl} target="_blank" rel="noopener noreferrer" className="interactive">{contact.githubLabel}</a>
+              )}
+              {hasValidUrl(contact.instagramUrl) && (
+                <a href={contact.instagramUrl} target="_blank" rel="noopener noreferrer" className="interactive">{contact.instagramLabel}</a>
+              )}
+            </div>
+
+            <div className="contact-col">
+              <span className="label">{contact.emailLabel}</span>
+              <a href={`mailto:${contact.email}`} className="interactive">{contact.email}</a>
+            </div>
+
+            <div className="contact-col">
+              <LiveClock />
+              <span className="label">{contact.availabilityText}</span>
+            </div>
+
+            <div className="contact-col">
+              <span className="label">{contact.name}</span>
+              <span className="label">{contact.copyright}</span>
+            </div>
+
+            <div className="contact-col contact-quote">
+              <MultilineText text={contact.quote} />
+            </div>
+          </div>
+
+          <div className="contact-bottom-row">
+            <div className="reach-me-out-text">
+              <span>{contact.reachLeft}</span>
+              <div className="out-wrapper">
+                <div className="o-mask interactive" data-cursor-text="CONTACT">
+                  <picture>
+                    <source srcSet="/Images/contact1.avif" type="image/avif" />
+                    <source srcSet="/Images/contact1.webp" type="image/webp" />
+                    <img
+                      src="/Images/contact1.webp"
+                      alt={`Portrait of ${hero.firstName} ${hero.lastName} wearing a sun hat`}
+                      width="320"
+                      height="320"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </picture>
+                </div>
+                <span>{contact.reachRight}</span>
+              </div>
+            </div>
+          </div>
+        </footer>
 
         <ProjectModal
           project={selectedProject}

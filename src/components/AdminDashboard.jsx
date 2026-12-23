@@ -468,6 +468,7 @@ const AdminDashboard = ({ content, lastUpdatedAt, syncSource, onSave, onReset, o
                 <Field label="Home" value={draft.nav.home} onChange={(v) => updateDraft((d) => { d.nav.home = v; })} />
                 <Field label="About" value={draft.nav.about} onChange={(v) => updateDraft((d) => { d.nav.about = v; })} />
                 <Field label="Works" value={draft.nav.works} onChange={(v) => updateDraft((d) => { d.nav.works = v; })} />
+                <Field label="Experience" value={draft.nav.experience ?? 'Experience'} onChange={(v) => updateDraft((d) => { d.nav.experience = v; })} />
                 <Field label="Tools" value={draft.nav.tools} onChange={(v) => updateDraft((d) => { d.nav.tools = v; })} />
                 <Field label="Contact" value={draft.nav.contact} onChange={(v) => updateDraft((d) => { d.nav.contact = v; })} />
                 <Field label="Resume Button (Desktop)" value={draft.nav.resumeLabel} onChange={(v) => updateDraft((d) => { d.nav.resumeLabel = v; })} />

@@ -106,7 +106,7 @@ const ProjectModal = ({ project, onClose, labels = {} }) => {
                         <a
                           href={toExternalUrl(project.link)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="modal-link-primary interactive"
                           data-cursor-text="VISIT"
                         >
@@ -117,7 +117,7 @@ const ProjectModal = ({ project, onClose, labels = {} }) => {
                         <a
                           href={toExternalUrl(project.github)}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="modal-link-secondary interactive"
                           data-cursor-text="CODE"
                         >
@@ -145,6 +145,18 @@ const ProjectModal = ({ project, onClose, labels = {} }) => {
                   <div>
                     <h3 className="modal-section-title">{technologiesLabel}</h3>
                     <p className="project-modal-tech">{project.technologies}</p>
+                    {project.dataset && (
+                      <div style={{ marginTop: '1.25rem' }}>
+                        <h3 className="modal-section-title">Dataset</h3>
+                        <p className="project-modal-tech">{project.dataset}</p>
+                      </div>
+                    )}
+                    {project.architecture && (
+                      <div style={{ marginTop: '1.25rem' }}>
+                        <h3 className="modal-section-title">Architecture</h3>
+                        <p className="project-modal-tech">{project.architecture}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

@@ -6,12 +6,13 @@ export const defaultContent = {
     showTools: false
   },
   meta: {
-    pageTitle: 'Namrutha Bhasi | AI/ML Engineer'
+    pageTitle: 'Namrutha Bhasi | AI/ML Engineer & Data Analyst'
   },
   nav: {
     home: 'Home',
     about: 'About',
     works: 'Works',
+    experience: 'Experience',
     tools: 'Tools',
     contact: 'Contact',
     resumeLabel: 'Resume →',
@@ -21,7 +22,7 @@ export const defaultContent = {
   hero: {
     firstName: 'Namrutha',
     lastName: 'Bhasi',
-    cursorText: 'Ai/MI Engineer | Data Analyst | Creative Brainer'
+    cursorText: 'AI/ML Engineer | Data Analyst | Creative Brainer'
   },
   about: {
     title: 'About',
@@ -59,6 +60,8 @@ export const defaultContent = {
       imageBase: p.imageBase,
       tags: [...p.tags],
       description: p.description,
+      dataset: p.dataset || '',
+      architecture: p.architecture || '',
       features: p.features ? [...p.features] : [],
       technologies: p.technologies || '',
       link: p.link || '',

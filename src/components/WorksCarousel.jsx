@@ -10,7 +10,11 @@ const WorksCarousel = ({ title = 'Works', projects, onSelectProject }) => {
   const extendedProjects = useMemo(
     () =>
       Array.from({ length: COPIES }, (_, copy) =>
-        projects.map((project) => ({ ...project, _key: `${copy}-${project.id}` }))
+        projects.map((project) => ({
+          ...project,
+          _key: `${copy}-${project.id}`,
+          _isClone: copy !== 1
+        }))
       ).flat(),
     [projects]
   );
@@ -231,7 +235,7 @@ const WorksCarousel = ({ title = 'Works', projects, onSelectProject }) => {
   return (
     <div className="works-carousel-wrapper">
       <div className="container works-header works-header-row">
-        <h2 className="works-title">{title}</h2>
+        <h2 id="works-heading" className="works-title">{title}</h2>
 
         <div className="works-controls" aria-label="Project carousel controls">
           <button
@@ -271,8 +275,13 @@ const WorksCarousel = ({ title = 'Works', projects, onSelectProject }) => {
               slotRefs.current[idx] = el;
             }}
             className="works-carousel-slot"
+            aria-hidden={project._isClone ? 'true' : undefined}
           >
-            <ProjectItem project={project} onClick={handleCardSelect} />
+            <ProjectItem
+              project={project}
+              onClick={handleCardSelect}
+              isClone={project._isClone}
+            />
           </div>
         ))}
       </div>

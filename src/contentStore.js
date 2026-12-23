@@ -1,9 +1,12 @@
 import { defaultContent } from './defaultContent';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 export const STORAGE_KEY = 'nams_portfolio_content_v1';
 const CONTENT_TABLE = 'portfolio_content';
 const CONTENT_ROW_ID = 'main';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || '';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || '';
+const hasSupabaseEnv = Boolean(supabaseUrl && supabaseAnonKey);
 
 const mergeObjects = (base, override) => {
   if (!override || typeof override !== 'object' || Array.isArray(override)) {
@@ -49,29 +52,38 @@ export const loadContent = () => {
   }
 };
 
+/**
+ * Lightweight public read via native fetch() so regular visitors do not
+ * download the full @supabase/supabase-js SDK on initial page load.
+ */
 export const fetchRemoteContent = async () => {
-  if (!isSupabaseConfigured || !supabase) {
+  if (!hasSupabaseEnv) {
     return { content: loadContent(), source: 'local', updatedAt: null, error: null };
   }
 
   try {
-    const { data, error } = await supabase
-      .from(CONTENT_TABLE)
-      .select('content, updated_at')
-      .eq('id', CONTENT_ROW_ID)
-      .maybeSingle();
+    const endpoint = `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${CONTENT_TABLE}?id=eq.${CONTENT_ROW_ID}&select=content,updated_at`;
+    const res = await fetch(endpoint, {
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${supabaseAnonKey}`,
+        Accept: 'application/json'
+      }
+    });
 
-    if (error) {
-      return { content: loadContent(), source: 'local', updatedAt: null, error: error.message };
+    if (!res.ok) {
+      return { content: loadContent(), source: 'local', updatedAt: null, error: `HTTP ${res.status}` };
     }
 
-    if (!data || !data.content) {
+    const rows = await res.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row || !row.content) {
       return { content: loadContent(), source: 'supabase', updatedAt: null, error: null };
     }
 
-    const merged = mergeObjects(defaultContent, data.content);
+    const merged = mergeObjects(defaultContent, row.content);
     writeLocalCache(merged);
-    return { content: merged, source: 'supabase', updatedAt: data.updated_at || null, error: null };
+    return { content: merged, source: 'supabase', updatedAt: row.updated_at || null, error: null };
   } catch (err) {
     return {
       content: loadContent(),
@@ -85,11 +97,16 @@ export const fetchRemoteContent = async () => {
 export const saveContent = async (content) => {
   writeLocalCache(content);
 
-  if (!isSupabaseConfigured || !supabase) {
+  if (!hasSupabaseEnv) {
     return { ok: true, source: 'local', updatedAt: new Date().toISOString(), error: null };
   }
 
   try {
+    const { supabase } = await import('./supabaseClient');
+    if (!supabase) {
+      return { ok: true, source: 'local', updatedAt: new Date().toISOString(), error: null };
+    }
+
     const {
       data: { user }
     } = await supabase.auth.getUser();
@@ -140,7 +157,7 @@ export const resetContent = async () => {
   const fresh = structuredClone(defaultContent);
   writeLocalCache(fresh);
 
-  if (!isSupabaseConfigured || !supabase) {
+  if (!hasSupabaseEnv) {
     return { ok: true, content: fresh, source: 'local', updatedAt: new Date().toISOString(), error: null };
   }
 
