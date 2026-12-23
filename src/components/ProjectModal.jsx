@@ -79,7 +79,7 @@ const ProjectModal = ({ project, onClose, labels = {} }) => {
                 <source srcSet={`${project.imageBase}.webp`} type="image/webp" />
                 <img
                   src={project.image}
-                  alt={project.title}
+                  alt={`${project.title} project preview`}
                   className="project-modal-image"
                   width="1000"
                   height="563"
