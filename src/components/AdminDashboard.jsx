@@ -1,21 +1,24 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   Check,
+  Cloud,
+  CloudOff,
   Download,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
+  LogOut,
   Plus,
   RotateCcw,
   Save,
   Trash2,
   Upload
 } from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../supabaseClient';
 import './AdminDashboard.css';
-
-const ADMIN_CODE = 'K@lyani03';
-const SESSION_KEY = 'nams_cms_unlocked_v1';
 
 const TABS = [
   { id: 'general', label: 'General & Hero' },
@@ -61,7 +64,7 @@ const Field = ({ label, value, onChange, multiline = false, rows = 3, hint }) =>
   </label>
 );
 
-const ToggleSwitch = ({ label, description, checked, onChange }) => (
+const ToggleSwitch = ({ label, description, checked, disabled = false, onChange }) => (
   <div className="cms-toggle-row">
     <div>
       <div className="cms-toggle-label">{label}</div>
@@ -71,6 +74,7 @@ const ToggleSwitch = ({ label, description, checked, onChange }) => (
       type="button"
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       className={`cms-switch ${checked ? 'is-on' : ''}`}
       onClick={() => onChange(!checked)}
     >
@@ -80,73 +84,152 @@ const ToggleSwitch = ({ label, description, checked, onChange }) => (
   </div>
 );
 
-const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
-  const [unlocked, setUnlocked] = useState(
-    () => typeof window !== 'undefined' && window.sessionStorage.getItem(SESSION_KEY) === '1'
-  );
-  const [codeInput, setCodeInput] = useState('');
-  const [showCode, setShowCode] = useState(false);
-  const [error, setError] = useState('');
+const formatTimestamp = (iso) => {
+  if (!iso) return null;
+  try {
+    return new Date(iso).toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch {
+    return null;
+  }
+};
+
+const AdminDashboard = ({ content, lastUpdatedAt, syncSource, onSave, onReset, onExit }) => {
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [localDraftMode, setLocalDraftMode] = useState(false);
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
+
   const [activeTab, setActiveTab] = useState('general');
-  const [draft, setDraft] = useState(() => structuredClone(content));
-  const [savedNotice, setSavedNotice] = useState(false);
-  const [isDirty, setIsDirty] = useState(false);
+  const [editedDraft, setEditedDraft] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [statusMessage, setStatusMessage] = useState(null);
   const importRef = useRef(null);
 
-  const flashSaved = () => {
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 2000);
-  };
+  const isDirty = editedDraft !== null;
+  const draft = editedDraft ?? content;
 
-  const handleUnlock = (e) => {
-    e.preventDefault();
-    if (codeInput === ADMIN_CODE) {
-      window.sessionStorage.setItem(SESSION_KEY, '1');
-      setDraft(structuredClone(content));
-      setUnlocked(true);
-      setError('');
-      setCodeInput('');
-    } else {
-      setError('Incorrect access code. Please try again.');
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return undefined;
+
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setSession(data.session);
+      setAuthLoading(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return;
+      setSession(nextSession);
+      if (nextSession) {
+        setEditedDraft(null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const showStatus = (type, text) => {
+    setStatusMessage({ type, text });
+    if (type === 'ok') {
+      setTimeout(() => {
+        setStatusMessage((curr) => (curr?.text === text ? null : curr));
+      }, 2800);
     }
   };
 
-  const handleLock = () => {
-    window.sessionStorage.removeItem(SESSION_KEY);
-    setUnlocked(false);
-    setCodeInput('');
+  const handleSignIn = async (e) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setAuthBusy(true);
+    setAuthError('');
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password
+    });
+
+    setAuthBusy(false);
+    if (error) {
+      setAuthError(error.message || 'Sign-in failed. Check your email and password.');
+    } else {
+      setPassword('');
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setLocalDraftMode(false);
+    setSession(null);
+    setEmail('');
+    setPassword('');
   };
 
   const updateDraft = (updater) => {
-    setDraft((prev) => {
-      const next = structuredClone(prev);
+    setEditedDraft((prev) => {
+      const next = structuredClone(prev ?? content);
       updater(next);
       return next;
     });
-    setIsDirty(true);
+    setStatusMessage(null);
   };
 
-  const handleToggleSetting = (key, value) => {
+  const persist = async (nextContent) => {
+    setIsSaving(true);
+    const result = await onSave(nextContent);
+    setIsSaving(false);
+
+    if (result?.ok) {
+      setEditedDraft(null);
+      showStatus(
+        'ok',
+        result.source === 'supabase' ? 'Published to Supabase' : 'Saved locally in browser'
+      );
+    } else {
+      showStatus('err', result?.error || 'Could not save changes.');
+    }
+  };
+
+  const handleToggleSetting = async (key, value) => {
     const next = structuredClone(draft);
     next.settings[key] = value;
-    setDraft(next);
-    onSave(next);
-    setIsDirty(false);
-    flashSaved();
+    setEditedDraft(next);
+    await persist(next);
   };
 
-  const handleSave = () => {
-    onSave(draft);
-    setIsDirty(false);
-    flashSaved();
+  const handleSave = async () => {
+    await persist(draft);
   };
 
-  const handleReset = () => {
+  const handleReset = async () => {
     if (!window.confirm('Reset all portfolio text and toggles back to defaults?')) return;
-    const fresh = onReset();
-    setDraft(structuredClone(fresh));
-    setIsDirty(false);
-    flashSaved();
+    setIsSaving(true);
+    const result = await onReset();
+    setIsSaving(false);
+    setEditedDraft(null);
+    if (result?.ok) {
+      showStatus(
+        'ok',
+        result.source === 'supabase' ? 'Reset & published to Supabase' : 'Reset locally'
+      );
+    } else {
+      showStatus('err', result?.error || 'Reset locally, but Supabase update failed.');
+    }
   };
 
   const handleExport = () => {
@@ -163,58 +246,115 @@ const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
-        setDraft(parsed);
-        onSave(parsed);
-        setIsDirty(false);
-        flashSaved();
+        setEditedDraft(parsed);
+        await persist(parsed);
       } catch {
-        window.alert('Could not import file. Please select a valid portfolio-content.json file.');
+        showStatus('err', 'Invalid JSON file. Please pick an exported portfolio-content.json.');
       }
     };
     reader.readAsText(file);
     e.target.value = '';
   };
 
-  if (!unlocked) {
+  if (authLoading) {
+    return (
+      <div className="cms-gate-screen">
+        <Loader2 size={26} className="cms-spin" />
+      </div>
+    );
+  }
+
+  // Case 1: Supabase env vars not configured yet
+  if (!isSupabaseConfigured && !localDraftMode) {
+    return (
+      <div className="cms-gate-screen">
+        <div className="cms-gate-card cms-setup-card">
+          <div className="cms-gate-icon">
+            <CloudOff size={22} />
+          </div>
+          <h1 className="cms-gate-title">Connect Supabase</h1>
+          <p className="cms-gate-subtitle">
+            Add your Supabase project credentials to enable secure login and live publishing for all visitors.
+          </p>
+
+          <ol className="cms-setup-steps">
+            <li>Run <code>supabase/schema.sql</code> in your Supabase SQL Editor.</li>
+            <li>Turn off public signups in <strong>Auth → Sign In / Providers</strong> and add your admin user in <strong>Auth → Users</strong>.</li>
+            <li>Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in <code>.env.local</code> (and Vercel/Netlify), then restart.</li>
+          </ol>
+
+          <button
+            type="button"
+            className="cms-btn cms-btn-primary cms-btn-full"
+            onClick={() => setLocalDraftMode(true)}
+          >
+            Open Local Draft Mode
+          </button>
+
+          <button type="button" className="cms-back-link" onClick={onExit}>
+            <ArrowLeft size={16} /> Back to Portfolio
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Case 2: Supabase configured, user not signed in
+  if (isSupabaseConfigured && !session) {
     return (
       <div className="cms-gate-screen">
         <div className="cms-gate-card">
           <div className="cms-gate-icon">
             <Lock size={22} />
           </div>
-          <h1 className="cms-gate-title">Portfolio Admin</h1>
-          <p className="cms-gate-subtitle">Enter your access code to manage portfolio content.</p>
+          <h1 className="cms-gate-title">Admin Sign In</h1>
+          <p className="cms-gate-subtitle">
+            Sign in with your Supabase admin account to edit and publish the portfolio live.
+          </p>
 
-          <form onSubmit={handleUnlock} className="cms-gate-form">
+          <form onSubmit={handleSignIn} className="cms-gate-form">
+            <input
+              type="email"
+              className="cms-input"
+              placeholder="Admin email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (authError) setAuthError('');
+              }}
+              required
+              autoFocus
+              autoComplete="email"
+            />
             <div className="cms-password-wrap">
               <input
-                type={showCode ? 'text' : 'password'}
+                type={showPassword ? 'text' : 'password'}
                 className="cms-input"
-                placeholder="Access code"
-                value={codeInput}
+                placeholder="Password"
+                value={password}
                 onChange={(e) => {
-                  setCodeInput(e.target.value);
-                  if (error) setError('');
+                  setPassword(e.target.value);
+                  if (authError) setAuthError('');
                 }}
-                autoFocus
-                autoComplete="off"
+                required
+                autoComplete="current-password"
               />
               <button
                 type="button"
                 className="cms-eye-btn"
-                onClick={() => setShowCode((s) => !s)}
-                aria-label={showCode ? 'Hide code' : 'Show code'}
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showCode ? <EyeOff size={18} /> : <Eye size={18} />}
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            {error && <p className="cms-error">{error}</p>}
-            <button type="submit" className="cms-btn cms-btn-primary cms-btn-full">
-              Unlock Dashboard
+            {authError && <p className="cms-error">{authError}</p>}
+            <button type="submit" className="cms-btn cms-btn-primary cms-btn-full" disabled={authBusy}>
+              {authBusy ? <Loader2 size={16} className="cms-spin" /> : 'Sign In'}
             </button>
           </form>
 
@@ -226,6 +366,8 @@ const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
     );
   }
 
+  const formattedUpdated = formatTimestamp(lastUpdatedAt);
+
   return (
     <div className="cms-shell">
       <header className="cms-topbar">
@@ -234,17 +376,22 @@ const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
             <ArrowLeft size={16} /> View Site
           </button>
           <h1 className="cms-brand">Portfolio CMS</h1>
-          {isDirty && <span className="cms-dirty-badge">Unsaved changes</span>}
-          {savedNotice && (
+          <span className={`cms-source-badge ${isSupabaseConfigured ? 'is-cloud' : 'is-local'}`}>
+            {isSupabaseConfigured ? <Cloud size={13} /> : <CloudOff size={13} />}
+            {isSupabaseConfigured ? (syncSource === 'supabase' ? 'Supabase Live' : 'Supabase Ready') : 'Local Draft'}
+          </span>
+          {isDirty && <span className="cms-dirty-badge">Unsaved</span>}
+          {statusMessage?.type === 'ok' && (
             <span className="cms-saved-badge">
-              <Check size={14} /> Saved
+              <Check size={14} /> {statusMessage.text}
             </span>
           )}
         </div>
 
         <div className="cms-topbar-actions">
-          <button type="button" className="cms-btn cms-btn-primary" onClick={handleSave}>
-            <Save size={15} /> Save
+          <button type="button" className="cms-btn cms-btn-primary" onClick={handleSave} disabled={isSaving}>
+            {isSaving ? <Loader2 size={15} className="cms-spin" /> : <Save size={15} />}
+            {isSupabaseConfigured ? 'Save & Publish' : 'Save Locally'}
           </button>
           <button type="button" className="cms-btn cms-btn-secondary" onClick={handleExport} title="Export JSON">
             <Download size={15} /> Export
@@ -258,26 +405,35 @@ const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
             <Upload size={15} /> Import
           </button>
           <input ref={importRef} type="file" accept="application/json" hidden onChange={handleImport} />
-          <button type="button" className="cms-btn cms-btn-ghost" onClick={handleReset} title="Reset to default">
+          <button type="button" className="cms-btn cms-btn-ghost" onClick={handleReset} disabled={isSaving} title="Reset to default">
             <RotateCcw size={15} />
           </button>
-          <button type="button" className="cms-btn cms-btn-ghost" onClick={handleLock} title="Lock dashboard">
-            <Lock size={15} />
+          <button type="button" className="cms-btn cms-btn-ghost" onClick={handleSignOut} title={isSupabaseConfigured ? 'Sign out' : 'Exit draft mode'}>
+            <LogOut size={15} />
           </button>
         </div>
       </header>
+
+      {statusMessage?.type === 'err' && (
+        <div className="cms-alert-bar" role="alert">
+          <AlertCircle size={16} />
+          <span>{statusMessage.text}</span>
+        </div>
+      )}
 
       <div className="cms-quick-toggles">
         <ToggleSwitch
           label="What I Do section"
           description="Show or hide the roles section on the live site."
           checked={Boolean(draft.settings.showWhatIDo)}
+          disabled={isSaving}
           onChange={(val) => handleToggleSetting('showWhatIDo', val)}
         />
         <ToggleSwitch
           label="Tools section"
           description="Show or hide the Tools section (and nav link) on the live site."
           checked={Boolean(draft.settings.showTools)}
+          disabled={isSaving}
           onChange={(val) => handleToggleSetting('showTools', val)}
         />
       </div>
@@ -301,27 +457,10 @@ const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
             <div className="cms-panel">
               <h2 className="cms-panel-title">General, Navigation &amp; Hero</h2>
               <div className="cms-grid-2">
-                <Field
-                  label="Browser Tab Title"
-                  value={draft.meta.pageTitle}
-                  onChange={(v) => updateDraft((d) => { d.meta.pageTitle = v; })}
-                />
-                <Field
-                  label="Hero Cursor Hover Text"
-                  value={draft.hero.cursorText}
-                  onChange={(v) => updateDraft((d) => { d.hero.cursorText = v; })}
-                  hint="Separate lines with |"
-                />
-                <Field
-                  label="Hero First Name"
-                  value={draft.hero.firstName}
-                  onChange={(v) => updateDraft((d) => { d.hero.firstName = v; })}
-                />
-                <Field
-                  label="Hero Last Name"
-                  value={draft.hero.lastName}
-                  onChange={(v) => updateDraft((d) => { d.hero.lastName = v; })}
-                />
+                <Field label="Browser Tab Title" value={draft.meta.pageTitle} onChange={(v) => updateDraft((d) => { d.meta.pageTitle = v; })} />
+                <Field label="Hero Cursor Hover Text" value={draft.hero.cursorText} onChange={(v) => updateDraft((d) => { d.hero.cursorText = v; })} hint="Separate lines with |" />
+                <Field label="Hero First Name" value={draft.hero.firstName} onChange={(v) => updateDraft((d) => { d.hero.firstName = v; })} />
+                <Field label="Hero Last Name" value={draft.hero.lastName} onChange={(v) => updateDraft((d) => { d.hero.lastName = v; })} />
               </div>
 
               <h3 className="cms-subhead">Navigation Links</h3>
@@ -334,11 +473,7 @@ const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
                 <Field label="Resume Button (Desktop)" value={draft.nav.resumeLabel} onChange={(v) => updateDraft((d) => { d.nav.resumeLabel = v; })} />
                 <Field label="Resume Link (Mobile Menu)" value={draft.nav.resumeMenuLabel} onChange={(v) => updateDraft((d) => { d.nav.resumeMenuLabel = v; })} />
               </div>
-              <Field
-                label="Resume URL"
-                value={draft.nav.resumeUrl}
-                onChange={(v) => updateDraft((d) => { d.nav.resumeUrl = v; })}
-              />
+              <Field label="Resume URL" value={draft.nav.resumeUrl} onChange={(v) => updateDraft((d) => { d.nav.resumeUrl = v; })} />
             </div>
           )}
 
@@ -650,7 +785,16 @@ const AdminDashboard = ({ content, onSave, onReset, onExit }) => {
           )}
 
           <p className="cms-storage-note">
-            Note: Changes save instantly in this browser (<code>localStorage</code>). Use <strong>Export</strong> to download a backup JSON file when you want to commit permanent updates across all visitors and devices.
+            {isSupabaseConfigured ? (
+              <>
+                Signed in as <strong>{session?.user?.email}</strong>
+                {formattedUpdated ? ` · Last published ${formattedUpdated}` : ''}. Changes published here update live for all visitors via Supabase.
+              </>
+            ) : (
+              <>
+                Running in <strong>Local Draft Mode</strong> (changes save only in this browser). Connect Supabase env vars to enable real authentication and live publishing for all visitors.
+              </>
+            )}
           </p>
         </main>
       </div>

@@ -7,7 +7,7 @@ import ProjectModal from './components/ProjectModal';
 import SplashScreen from './components/SplashScreen';
 import Reveal from './components/Reveal';
 import LiveClock from './components/LiveClock';
-import { loadContent, saveContent, resetContent } from './contentStore';
+import { fetchRemoteContent, loadContent, saveContent, resetContent } from './contentStore';
 import {
   BarChart3,
   BookOpen,
@@ -60,6 +60,8 @@ const MultilineText = ({ text }) => {
 const App = () => {
   const [adminMode, setAdminMode] = useState(isAdminRoute);
   const [content, setContent] = useState(loadContent);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
+  const [syncSource, setSyncSource] = useState('local');
   const [showSplash, setShowSplash] = useState(() => !isAdminRoute());
   const [selectedProject, setSelectedProject] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -68,15 +70,33 @@ const App = () => {
   const handleSelectProject = useCallback((project) => setSelectedProject(project), []);
   const handleCloseModal = useCallback(() => setSelectedProject(null), []);
 
-  const handleSaveContent = useCallback((nextContent) => {
-    setContent(nextContent);
-    saveContent(nextContent);
+  useEffect(() => {
+    let active = true;
+    fetchRemoteContent().then(({ content: remote, source, updatedAt }) => {
+      if (!active) return;
+      setContent(remote);
+      setSyncSource(source);
+      if (updatedAt) setLastUpdatedAt(updatedAt);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleResetContent = useCallback(() => {
-    const fresh = resetContent();
-    setContent(fresh);
-    return fresh;
+  const handleSaveContent = useCallback(async (nextContent) => {
+    setContent(nextContent);
+    const result = await saveContent(nextContent);
+    if (result.updatedAt) setLastUpdatedAt(result.updatedAt);
+    setSyncSource(result.source);
+    return result;
+  }, []);
+
+  const handleResetContent = useCallback(async () => {
+    const result = await resetContent();
+    setContent(result.content);
+    if (result.updatedAt) setLastUpdatedAt(result.updatedAt);
+    setSyncSource(result.source);
+    return result;
   }, []);
 
   const handleExitAdmin = useCallback(() => {
@@ -161,6 +181,8 @@ const App = () => {
       <Suspense fallback={<div style={{ minHeight: '100vh', background: '#171311' }} />}>
         <AdminDashboard
           content={content}
+          lastUpdatedAt={lastUpdatedAt}
+          syncSource={syncSource}
           onSave={handleSaveContent}
           onReset={handleResetContent}
           onExit={handleExitAdmin}
