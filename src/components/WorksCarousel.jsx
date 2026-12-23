@@ -237,7 +237,7 @@ const WorksCarousel = ({ title = 'Works', projects, onSelectProject }) => {
       <div className="container works-header works-header-row">
         <h2 id="works-heading" className="works-title">{title}</h2>
 
-        <div className="works-controls" aria-label="Project carousel controls">
+        <div className="works-controls" role="group" aria-label="Project carousel controls">
           <button
             type="button"
             className="works-arrow-btn interactive"
@@ -276,6 +276,7 @@ const WorksCarousel = ({ title = 'Works', projects, onSelectProject }) => {
             }}
             className="works-carousel-slot"
             aria-hidden={project._isClone ? 'true' : undefined}
+            inert={project._isClone ? true : undefined}
           >
             <ProjectItem
               project={project}
@@ -286,13 +287,12 @@ const WorksCarousel = ({ title = 'Works', projects, onSelectProject }) => {
         ))}
       </div>
 
-      <div className="works-dots" role="tablist" aria-label="Select project">
+      <div className="works-dots" role="group" aria-label="Select project">
         {projects.map((project, idx) => (
           <button
             key={project.id}
             type="button"
-            role="tab"
-            aria-selected={idx === activeIndex}
+            aria-current={idx === activeIndex ? 'true' : undefined}
             aria-label={`View ${project.title}`}
             className={`works-dot ${idx === activeIndex ? 'is-active' : ''}`}
             onClick={() => goToLogicalIndex(idx)}

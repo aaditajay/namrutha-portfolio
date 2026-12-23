@@ -84,8 +84,8 @@
 
 @keyframes heroFadeUp {
   from {
-    opacity: 0;
-    transform: translate3d(0, 22px, 0);
+    opacity: 0.9;
+    transform: translate3d(0, 18px, 0);
   }
   to {
     opacity: 1;
@@ -94,7 +94,7 @@
 }
 
 .hero-enter {
-  animation: heroFadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: heroFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Accessibility & SEO Helpers */
@@ -792,22 +792,38 @@ img {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0.6rem;
-  margin-top: 0.5rem;
+  gap: 0.1rem;
+  margin-top: 0.25rem;
 }
 
 .works-dot {
-  width: 8px;
-  height: 8px;
+  position: relative;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   border: none;
   padding: 0;
-  background: rgba(62, 30, 20, 0.25);
+  background: transparent;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.works-dot::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(62, 30, 20, 0.48);
   transition: width 0.25s ease, background 0.25s ease;
 }
 
 .works-dot.is-active {
+  width: 40px;
+}
+
+.works-dot.is-active::after {
   width: 28px;
   background: var(--about-bg);
 }
